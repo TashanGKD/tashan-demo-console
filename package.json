@@ -1,0 +1,14 @@
+{
+  "name": "tashan-demo-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Windows demo console for Tashan enterprise AI workstation scenarios.",
+  "scripts": {
+    "start:static": "node topiclink-static-server.js",
+    "start:backend": "node topiclink-server.js",
+    "preflight": "powershell -ExecutionPolicy Bypass -File tools/演示前自检.ps1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

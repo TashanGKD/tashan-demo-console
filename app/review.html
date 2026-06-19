@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人工复核 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.rv-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) 296px; gap: 16px; margin-top: 16px; align-items: start; }
+
+/* 队列 */
+.rv-filter { display: flex; gap: 6px; padding: 11px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fchip { border: 1px solid var(--line); background: #fff; border-radius: 14px; font-size: 12px; padding: 3px 11px; cursor: pointer; color: var(--ink-2); }
+.fchip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.q-item { padding: 12px 16px; border-bottom: 1px solid #eef2f7; cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
+.q-item:hover { background: #f7faff; }
+.q-item.active { background: #f1f6ff; border-left-color: var(--brand); }
+.q-item .qt { font-size: 13.3px; font-weight: 600; display: flex; gap: 7px; align-items: center; }
+.q-item .qs { font-size: 11.8px; color: var(--ink-3); margin-top: 3px; display: flex; gap: 8px; }
+.q-item .qs .due { color: var(--amber); }
+
+/* 证据链 */
+.ev-head { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.ev-head .t { font-size: 16px; font-weight: 650; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.ev-head .s { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
+.chain { padding: 18px 20px 8px; position: relative; }
+.chain::before { content: ""; position: absolute; left: 33px; top: 26px; bottom: 26px; width: 2px; background: #e2e9f2; }
+.step { display: flex; gap: 14px; padding-bottom: 18px; position: relative; }
+.step .sd { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #c4d0e2; color: var(--ink-2); font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; z-index: 1; font-weight: 600; }
+.step.hit .sd { border-color: var(--amber); color: var(--amber); background: var(--amber-weak); }
+.step.fact .sd { border-color: var(--brand); color: var(--brand); background: var(--brand-weak); }
+.step.sugg .sd { border-color: var(--green); color: var(--green); background: var(--green-weak); }
+.step .sc { flex: 1; min-width: 0; }
+.step .st-t { font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.step .st-b { font-size: 12.8px; color: var(--ink-2); margin-top: 3px; line-height: 1.6; }
+.step .st-b .hl { background: #fff3d6; border-radius: 3px; padding: 0 3px; font-weight: 550; }
+
+/* 决策面板 */
+.rv-act { position: sticky; top: 76px; }
+.act-body { padding: 14px 16px; }
+.act-btns { display: grid; gap: 8px; margin-top: 12px; }
+.act-btns .btn { width: 100%; padding: 9px; }
+.action-help { display: grid; gap: 7px; margin-top: 12px; }
+.action-help div { border: 1px solid #e6edf6; background: #fbfdff; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+.action-help b { display: block; color: var(--ink); font-size: 12.5px; margin-bottom: 2px; }
+.recent { border-top: 1px solid var(--line); }
+.rc-item { padding: 9px 16px; border-bottom: 1px solid #eef2f7; font-size: 12.3px; }
+.rc-item:last-child { border-bottom: 0; }
+.rc-item b { font-weight: 550; }
+.rc-item .muted { display: block; font-size: 11.5px; }
+.audit-line { margin-top: 10px; padding: 9px 11px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); font-size: 12px; line-height: 1.55; }
+.handoff { margin: 0 20px 18px; border: 1px solid #e5edf7; background: #fbfdff; border-radius: 10px; padding: 12px; }
+.handoff-title { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
+.handoff-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.handoff-card { border-radius: 8px; border: 1px solid #e7edf5; background: #fff; padding: 9px 10px; min-height: 76px; }
+.handoff-card b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.handoff-card span { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.handoff-card.warn { background: #fffaf0; border-color: #f2ddb5; }
+.handoff-card.stop { background: #fff7f7; border-color: #f0c9c9; }
+.runtime-loop { margin: 14px 20px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.runtime-step { border: 1px solid #e5edf7; border-radius: 9px; padding: 9px 10px; background: #fbfdff; min-height: 76px; position: relative; }
+.runtime-step::after { content: ""; position: absolute; right: -8px; top: 50%; width: 8px; height: 1px; background: #cbd8e8; }
+.runtime-step:last-child::after { display: none; }
+.runtime-step b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.runtime-step span { display: block; color: var(--ink-2); font-size: 11.8px; line-height: 1.45; }
+.runtime-step.done { background: #f2fbf5; border-color: #cdebd7; }
+.runtime-step.wait { background: #fffaf0; border-color: #f2ddb5; }
+.runtime-step.block { background: #fff7f7; border-color: #f0c9c9; }
+@media (max-width: 1240px) { .rv-layout { grid-template-columns: 280px 1fr; } .rv-act { grid-column: 1 / -1; position: static; } }
+@media (max-width: 920px) { .rv-layout { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .runtime-loop { grid-template-columns: repeat(2, minmax(0, 1fr)); } .runtime-step::after { display: none; } }
+</style>
+</head>
+<body data-page="review">
+<main class="tl-content">
+
+  <div class="stat-strip">
+    <div class="stat-cell"><div class="stat-label">待处理</div><div class="stat-value" id="stTotal">23</div><div class="stat-foot"><span class="warn">5 项高风险</span></div></div>
+    <div class="stat-cell"><div class="stat-label">资料缺口</div><div class="stat-value">9</div><div class="stat-foot">需补充附件后续办</div></div>
+    <div class="stat-cell"><div class="stat-label">跨组织事项</div><div class="stat-value">4</div><div class="stat-foot">需多方授权会签</div></div>
+    <div class="stat-cell"><div class="stat-label">今日已处理</div><div class="stat-value">37</div><div class="stat-foot">平均决策 4.2 分钟</div></div>
+    <div class="stat-cell"><div class="stat-label">平均等待</div><div class="stat-value">01:26</div><div class="stat-foot">在 2 小时时限内</div></div>
+  </div>
+
+  <div class="rv-layout">
+    <!-- 复核队列 -->
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title">复核队列</div><span class="tag red" id="qCount"></span></div>
+      <div style="padding:10px 16px 2px">
+        <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px" id="qComp"></div>
+        <div style="display:flex;gap:12px;font-size:11px;color:var(--ink-3);margin-top:5px" id="qCompLegend"></div>
+      </div>
+      <div class="rv-filter" id="qFilter"></div>
+      <div id="qList"></div>
+    </section>
+
+    <!-- 证据链 -->
+    <section class="panel" id="evPanel"></section>
+
+    <!-- 决策面板 -->
+    <aside>
+      <section class="panel rv-act">
+        <div class="panel-head"><div class="panel-title">决策面板</div><div class="spacer"></div><span class="tag amber" id="actDue"></span></div>
+        <div class="act-body">
+          <div class="kv"><span class="k">处理人</span><span class="v" id="actOwner">—</span></div>
+          <div class="kv"><span class="k">复核时限</span><span class="v">2 小时</span></div>
+          <div class="kv"><span class="k">审计留痕</span><span class="v">自动写入</span></div>
+          <div class="action-help" id="actionPlan"></div>
+          <div class="field" style="margin-top:12px">
+            <label>处理意见（写入审计记录）</label>
+            <textarea class="input" id="actNote" rows="3" placeholder="选填：说明决策理由或补充要求"></textarea>
+          </div>
+          <div class="act-btns">
+            <button class="btn primary" onclick="decide('通过')">通过，任务继续</button>
+            <button class="btn" onclick="decide('退回补充')">退回，暂停补材料</button>
+            <button class="btn danger" onclick="decide('升级处理')">终止自动动作并升级</button>
+          </div>
+          <div class="audit-line" id="auditLine">决策会写入企业后端审计记录，并用于后续任务继续、暂停或升级处理。</div>
+        </div>
+        <div class="recent">
+          <div class="panel-head" style="border-bottom:0;padding-bottom:4px"><div class="panel-title" style="font-size:13px">最近决策</div></div>
+          <div id="recentList"></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script src="assets/ui.js"></script>
+<script>
+var QUEUE = [
+  {
+    id: 1, title: "发票金额异常", cat: "高风险", source: "财务域", owner: "陈雨", due: "58 分钟", amount: "85.0 万元",
+    sub: "供应商华信 · 金额超阈值且合同号缺失",
+    chain: [
+      ["入", "业务输入", "fact", "收到供应商<span class='hl'>华信</span>开具的增值税发票，金额 <span class='hl'>85.0 万元</span>，随附对账单 1 份；发票影像清晰，<span class='hl'>采购合同号缺失</span>。"],
+      ["规", "规则命中", "hit", "命中两条规则：① 金额超过 5 万元复核阈值；② 付款前检查要求合同、入库、发票三单匹配，目前缺少合同关联。"],
+      ["知", "知识依据", "fact", "依据《发票识别规则 v2.3》金额阈值与三单匹配口径、《对账规则库 v2.4》付款前检查要求；同类历史案例 12 起，其中 10 起补充合同号后正常入账。"],
+      ["响", "影响范围", "hit", "涉及本月付款计划与供应商账期；若退回补充，预计延迟付款 2 个工作日。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>退回补充采购合同号与验收凭证</span>，补全后自动重新进入校验，无需人工再次发起。"]
+    ]
+  },
+  {
+    id: 2, title: "供应商对账差异率 5%", cat: "高风险", source: "供应链域", owner: "周扬", due: "1 小时 12 分", amount: "差异 3.6 万元",
+    sub: "华信本月对账 · 3 笔入库单价差异",
+    chain: [
+      ["入", "业务输入", "fact", "供应商华信本月对账单共 142 行，自动匹配 139 行，<span class='hl'>3 笔入库单价</span>与采购订单不一致，差异合计 3.6 万元。"],
+      ["规", "规则命中", "hit", "命中规则：对账差异率 5%，超过 2% 容差上限，需人工确认后才能出具对账结论。"],
+      ["知", "知识依据", "fact", "依据《对账规则库 v2.4》差异处理流程；《供应商准入标准 v1.9》约定单价调整需双方书面确认。"],
+      ["响", "影响范围", "hit", "影响本月付款建议与供应商信用评分；该供应商近 6 个月首次出现超容差差异。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>向供应商发起差异确认函</span>，同时冻结差异行项付款，其余 139 行正常推进。"]
+    ]
+  },
+  {
+    id: 3, title: "合同到期附件缺失", cat: "资料缺口", source: "法务域", owner: "李文博", due: "今天 18:00", amount: "—",
+    sub: "续签条款不完整 · 需补充验收报告",
+    chain: [
+      ["入", "业务输入", "fact", "服务合同将于 <span class='hl'>7 月 31 日</span>到期，系统生成续签清单时发现上一期<span class='hl'>验收报告附件缺失</span>。"],
+      ["规", "规则命中", "hit", "命中规则：续签审查要求上一履约周期验收材料齐全。"],
+      ["知", "知识依据", "fact", "依据《合同模板库 v5.1》续签模板与《风险条款词典 v3.0》履约证明要求。"],
+      ["响", "影响范围", "fact", "不影响当前履约；若 7 月 15 日前未补齐，将影响续签审批排期。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>通知业务负责人补传验收报告</span>，补齐后自动恢复续签流程。"]
+    ]
+  },
+  {
+    id: 4, title: "入职权限越级申请", cat: "跨组织", source: "人力域", owner: "王倩", due: "明天 10:00", amount: "—",
+    sub: "新员工申请生产库只读权限 · 超出工位矩阵",
+    chain: [
+      ["入", "业务输入", "fact", "研发域新员工入职申请单中包含<span class='hl'>生产数据库只读权限</span>，超出该工位默认权限矩阵。"],
+      ["规", "规则命中", "hit", "命中规则：越级权限申请必须由数据授权人与组织授权人双重审批。"],
+      ["知", "知识依据", "fact", "依据《工位权限矩阵 v2.1》研发序列权限基线；同工位历史申请通过率 40%。"],
+      ["响", "影响范围", "hit", "涉及数据安全边界，需要研发域与数据治理域会签。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>转跨组织会签流程</span>，并提示申请人补充使用场景说明。"]
+    ]
+  },
+  {
+    id: 5, title: "客户赔付请求工单", cat: "高风险", source: "客户服务域", owner: "赵明", due: "45 分钟", amount: "申请 1.2 万元",
+    sub: "系统升级导致报表导出失败 · 客户要求赔偿",
+    chain: [
+      ["入", "业务输入", "fact", "客户反馈系统升级后<span class='hl'>报表导出失败</span>，影响其月结流程，提出 <span class='hl'>1.2 万元</span>赔付要求，情绪标签为激动。"],
+      ["规", "规则命中", "hit", "命中规则：涉及赔付的回复一律转人工；服务等级为 VIP，需 1 小时内响应。"],
+      ["知", "知识依据", "fact", "依据《服务等级与升级规则 v4.0》赔付流程；合同约定服务可用性补偿上限为月费 20%。"],
+      ["响", "影响范围", "hit", "涉及合同补偿条款与客户续约风险；该客户年度合同额 86 万元。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>先按补偿上限出具方案并致歉</span>，同步技术团队出具故障说明，赔付金额需经服务总监确认。"]
+    ]
+  },
+  {
+    id: 6, title: "差旅报销凭证模糊", cat: "资料缺口", source: "财务域", owner: "陈雨", due: "明天 12:00", amount: "0.4 万元",
+    sub: "3 张行程单影像无法识别",
+    chain: [
+      ["入", "业务输入", "fact", "员工差旅报销单含 11 张凭证，其中 <span class='hl'>3 张行程单影像模糊</span>，自动识别置信度低于 0.92。"],
+      ["规", "规则命中", "hit", "命中规则：凭证不完整或无法识别时退回补充，不进入入账建议。"],
+      ["知", "知识依据", "fact", "依据《差旅报销制度（2026 修订）》凭证要求。"],
+      ["响", "影响范围", "fact", "仅影响该报销单时效，无其他关联影响。"],
+      ["议", "建议动作", "sugg", "建议<span class='hl'>退回申请人重新上传清晰影像</span>，其余凭证保留已识别结果。"]
+    ]
+  }
+];
+var FILTERS = ["全部", "高风险", "资料缺口", "跨组织"];
+var curFilter = "全部", curId = 1;
+var RECENT = [
+  ["发票连号提醒", "通过 · 张敏 · 14:21"],
+  ["合同印章版本不符", "升级处理 · 李文博 · 13:48"],
+  ["报销超标说明", "退回补充 · 陈雨 · 11:32"]
+];
+
+function catTag(c) {
+  return c === "高风险" ? '<span class="tag red">高风险</span>' :
+         c === "资料缺口" ? '<span class="tag amber">资料缺口</span>' : '<span class="tag purple">跨组织</span>';
+}
+
+var CAT_COLOR = { "高风险": "#d92d20", "资料缺口": "#e1940e", "跨组织": "#6d4fd0" };
+function renderComp() {
+  var cats = ["高风险", "资料缺口", "跨组织"];
+  var counts = cats.map(function (c) { return QUEUE.filter(function (q) { return q.cat === c; }).length; });
+  var total = QUEUE.length || 1;
+  document.getElementById("qComp").innerHTML = cats.map(function (c, i) {
+    return counts[i] ? '<span style="flex:' + counts[i] + ';background:' + CAT_COLOR[c] + ';opacity:.85"></span>' : "";
+  }).join("");
+  document.getElementById("qCompLegend").innerHTML = cats.map(function (c, i) {
+    return '<span><span class="legend-dot" style="background:' + CAT_COLOR[c] + '"></span>' + c + " " + counts[i] + "</span>";
+  }).join("");
+}
+
+function renderFilter() {
+  renderComp();
+  document.getElementById("qFilter").innerHTML = FILTERS.map(function (f) {
+    var n = f === "全部" ? QUEUE.length : QUEUE.filter(function (q) { return q.cat === f; }).length;
+    return '<button class="fchip' + (f === curFilter ? " active" : "") + '" onclick="setFilter(\'' + f + '\')">' + f + " " + n + "</button>";
+  }).join("");
+  document.getElementById("qCount").textContent = QUEUE.length + " 待处理";
+}
+function setFilter(f) { curFilter = f; renderFilter(); renderQueue(); }
+
+function reviewPlan(q) {
+  var basis = q.title + "：" + q.sub;
+  var proceedText = q.cat === "资料缺口" ? "资料补齐后自动回到原流程校验" :
+    q.title.indexOf("赔付") >= 0 ? "生成客服草稿，等待服务负责人确认后发送" :
+    q.title.indexOf("权限") >= 0 ? "进入跨组织会签，不直接开通权限" :
+    "按建议动作继续原任务，并把结论写回任务记录";
+  var pauseText = q.title.indexOf("合同") >= 0 ? "补齐验收、商业理由或审批附件后再提交" :
+    q.title.indexOf("发票") >= 0 || q.title.indexOf("报销") >= 0 ? "补齐凭证、合同号或清晰影像后重新校验" :
+    "补齐授权人意见、附件或业务说明后重新进入队列";
+  var stopText = q.cat === "高风险" ? "停止自动对外输出，升级授权负责人处理" :
+    q.cat === "跨组织" ? "停止单组织处理，转会签或授权人审批" :
+    "停止当前自动动作，等待人工重新指定处理路径";
+  return { basis: basis, go: proceedText, pause: pauseText, stop: stopText };
+}
+
+function actionPlanHtml(q) {
+  var p = reviewPlan(q);
+  return '<div><b>通过</b>' + p.go + '</div>' +
+    '<div><b>退回</b>' + p.pause + '</div>' +
+    '<div><b>升级</b>' + p.stop + '</div>';
+}
+
+function handoffHtml(q) {
+  var p = reviewPlan(q);
+  return '<div class="handoff"><div class="handoff-title">决策回写路径</div><div class="handoff-grid">' +
+    '<div class="handoff-card"><b>通过后</b><span>' + p.go + '</span></div>' +
+    '<div class="handoff-card warn"><b>退回后</b><span>' + p.pause + '</span></div>' +
+    '<div class="handoff-card stop"><b>升级后</b><span>' + p.stop + '</span></div>' +
+    '</div></div>';
+}
+
+function reviewNo(q) {
+  return "FH-" + String(q.id).padStart(4, "0");
+}
+
+function sourceOf(q) {
+  return q.source || "企业运行服务";
+}
+
+function runtimeLoopHtml(q) {
+  var p = reviewPlan(q);
+  return '<div class="runtime-loop">' +
+    '<div class="runtime-step done"><b>1. 提交复核</b><span>' + (q.live ? "运行服务自动提交" : "队列规则命中") + ' · 编号 ' + reviewNo(q) + '</span></div>' +
+    '<div class="runtime-step wait"><b>2. 人工决策</b><span>处理人 ' + q.owner + ' 在 ' + q.due + ' 内确认通过、退回或升级。</span></div>' +
+    '<div class="runtime-step"><b>3. 结果回写</b><span>决策、意见、依据和处理人写入审计记录。</span></div>' +
+    '<div class="runtime-step"><b>4. 任务处置</b><span>' + p.go + '；退回或升级时自动暂停原动作。</span></div>' +
+    '</div>';
+}
+
+function renderQueue() {
+  var items = QUEUE.filter(function (q) { return curFilter === "全部" || q.cat === curFilter; });
+  if (items.length && !items.some(function (q) { return q.id === curId; })) curId = items[0].id;
+  document.getElementById("qList").innerHTML = items.map(function (q) {
+    var liveTag = q.live ? ' <span class="tag blue" style="font-size:10px;padding:0 5px">实时</span>' : "";
+    return '<div class="q-item' + (q.id === curId ? " active" : "") + '" onclick="selectQ(' + JSON.stringify(q.id) + ')">' +
+      '<div class="qt">' + q.title + liveTag + catTag(q.cat) + "</div>" +
+      '<div class="qs"><span>' + sourceOf(q) + "</span><span>" + q.owner + '</span><span class="due">限 ' + q.due + "</span></div></div>";
+  }).join("") || '<div style="padding:30px;text-align:center" class="muted">该分类暂无待处理事项</div>';
+  renderDetail();
+}
+function selectQ(id) { curId = id; renderQueue(); }
+
+function renderDetail() {
+  var q = QUEUE.find(function (x) { return x.id === curId; });
+  var box = document.getElementById("evPanel");
+  if (!q) {
+    box.innerHTML = '<div style="padding:60px;text-align:center" class="muted">队列已清空，今日复核全部完成</div>';
+    document.getElementById("actOwner").textContent = "—";
+    document.getElementById("actDue").textContent = "";
+    document.getElementById("actionPlan").innerHTML = "";
+    return;
+  }
+  box.innerHTML =
+    '<div class="ev-head"><div class="t">' + q.title + catTag(q.cat) +
+    (q.amount !== "—" ? '<span class="tag">' + q.amount + "</span>" : "") + "</div>" +
+    '<div class="s">' + sourceOf(q) + " · 处理人 " + q.owner + " · " + q.sub + "</div></div>" +
+    runtimeLoopHtml(q) +
+    '<div class="chain">' + q.chain.map(function (s) {
+      return '<div class="step ' + s[2] + '"><div class="sd">' + s[0] + '</div><div class="sc">' +
+        '<div class="st-t">' + s[1] + "</div><div class='st-b'>" + s[3] + "</div></div></div>";
+    }).join("") + "</div>" + handoffHtml(q);
+  document.getElementById("actOwner").textContent = q.owner + "（" + sourceOf(q) + "）";
+  document.getElementById("actDue").textContent = "限 " + q.due;
+  document.getElementById("actionPlan").innerHTML = actionPlanHtml(q);
+}
+
+function decide(action) {
+  var q = QUEUE.find(function (x) { return x.id === curId; });
+  if (!q) { TL.toast("当前没有待处理事项"); return; }
+  var note = document.getElementById("actNote").value.trim();
+  var line = document.getElementById("auditLine");
+  var auditNo = "SJ-" + Date.now().toString(36).toUpperCase();
+  line.textContent = "正在写入审计记录…";
+  fetch(TL.proxy + "/api/review/decision", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: q.id, taskId: q.taskId || null, skillId: q.skillId || null, link: q.link || null, title: q.title, action: action, note: note, operator: "张敏", source: q.live ? "企业运行服务提交" : "人工复核队列", auditNo: auditNo })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok) throw new Error((d.error && d.error.message) || "写入失败");
+    QUEUE = QUEUE.filter(function (x) { return x.id !== curId; });
+    RECENT.unshift([q.title, action + " · 张敏 · 刚刚 · " + auditNo + (note ? " · 已留言" : "")]);
+    RECENT = RECENT.slice(0, 4);
+    document.getElementById("actNote").value = "";
+    document.getElementById("stTotal").textContent = 17 + QUEUE.length;
+    line.textContent = "已写入审计记录 " + auditNo + "：" + d.decision.outcome + "。原任务将按该结论继续、暂停或升级。";
+    renderFilter(); renderQueue(); renderRecent();
+    TL.toast("「" + q.title + "」已" + action + "，决策与依据已写入审计记录");
+  }).catch(function (err) {
+    line.textContent = "后端写入失败，未更新队列：" + err.message;
+    TL.toast("审计写入失败：" + err.message);
+  });
+}
+
+function renderRecent() {
+  document.getElementById("recentList").innerHTML = RECENT.map(function (r) {
+    return '<div class="rc-item"><b>' + r[0] + '</b><span class="muted">' + r[1] + "</span></div>";
+  }).join("");
+}
+
+renderFilter();
+renderQueue();
+renderRecent();
+
+function cleanOpsCopy(text) {
+  return String(text == null ? "" : text)
+    .replace(/价值闭环/g, "产出与留痕")
+    .replace(/价值状态/g, "产出状态")
+    .replace(/价值评分/g, "能力成长")
+    .replace(/价值留痕/g, "产出记录")
+    .replace(/产生价值/g, "形成产出")
+    .replace(/工位价值/g, "工位产出")
+    .replace(/价值监控/g, "产出监控");
+}
+
+function loadAudit() {
+  fetch(TL.proxy + "/api/review/audit").then(function (r) { return r.json(); }).then(function (d) {
+    if (!Array.isArray(d.items) || !d.items.length) return;
+    RECENT = d.items.slice(0, 4).map(function (x) {
+      var t = new Date(x.time);
+      var hm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+      return [cleanOpsCopy(x.title || "复核事项"), cleanOpsCopy((x.action || "已处理") + " · " + (x.operator || "张敏") + " · " + hm)];
+    });
+    renderRecent();
+  }).catch(function () {});
+}
+loadAudit();
+
+/* 接入数字员工真实提交的复核请求（运行服务写入企业后端） */
+(function loadLiveReviews() {
+  fetch(TL.proxy + "/api/review/queue").then(function (r) { return r.json(); }).then(function (d) {
+    if (!Array.isArray(d.items) || !d.items.length) return;
+    var added = d.items.map(function (r, i) {
+      var m = cleanOpsCopy(r.detail || "").match(/^提交人工复核（(.+?)）：([\s\S]*)$/);
+      var risk = m ? m[1] : "高";
+      var body = m ? m[2] : (r.detail || "");
+      var t = new Date(r.time);
+      var hm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+      var value = r.value || {};
+      var latest = Array.isArray(value.latest) && value.latest.length
+        ? value.latest.map(function (x) { return cleanOpsCopy((x.kind || "记录") + "：" + (x.detail || "运行留痕")); }).join("<br>")
+        : "暂无更多运行明细";
+      return {
+        id: r.id || r.taskId || (100 + i), taskId: r.taskId || null, skillId: r.skillId || null, link: r.link || null, live: true,
+        title: cleanOpsCopy(r.title || (body.slice(0, 14) + (body.length > 14 ? "…" : ""))),
+        cat: risk === "高" ? "高风险" : "资料缺口",
+        source: r.source || "虚拟工位提交", owner: r.agent || "数字员工", due: "尽快",
+        amount: value.score || r.score ? "能力成长 " + (value.score || r.score) + "%" : "—",
+        sub: (r.skillName || "外部 Skill") + " · " + (r.stage || "运行中") + " · " + hm,
+        chain: [
+          ["入", "业务输入", "fact", cleanOpsCopy(body)],
+          ["源", "提交来源", "hit", "外部助手「" + (r.agent || "未知") + "」通过 " + (r.link || "接入链接") + " 接入后，在虚拟工位形成 " + (r.sourceKind === "chat" ? "连续追问" : "试运行") + " 记录，于 " + hm + " 自动提交复核。"],
+          ["产", "产出监控", "fact", "上岗状态：" + (r.onWorkstation ? "已上岗" : "待上岗") + "；阶段：" + (r.stage || "待观察") + "；产出 " + (value.outputs || 0) + " 次，审计 " + (value.auditCount || 0) + " 条，复核 " + (value.reviewCount || 0) + " 条，节省约 " + (value.savedMinutes || 0) + " 分钟。"],
+          ["界", "复核边界", "hit", r.boundary || "越权动作、高风险结论、对外正式输出、关键业务回写"],
+          ["留", "运行留痕", "fact", latest],
+          ["议", "建议动作", "sugg", "请处理人在右侧动作区给出结论，结论将回写本次任务的运行留痕和审计记录。"]
+        ]
+      };
+    });
+    QUEUE = added.concat(QUEUE);
+    if (added.length) curId = added[0].id;
+    /* 顶部统计随真实队列联动 */
+    var hi = QUEUE.filter(function (q) { return q.cat === "高风险"; }).length;
+    document.getElementById("stTotal").textContent = 17 + QUEUE.length;
+    document.querySelector("#stTotal + .stat-foot .warn").textContent = hi + " 项高风险";
+    renderFilter(); renderQueue();
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

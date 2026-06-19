@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统设置 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.st-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.st-nav { padding: 8px; }
+.st-nav button {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  border: 0; background: none; cursor: pointer; text-align: left;
+  font-size: 13.5px; color: var(--ink-2); padding: 10px 12px; border-radius: 8px; font-weight: 500;
+}
+.st-nav button:hover { background: #f1f5fa; }
+.st-nav button.active { background: var(--brand-weak); color: var(--brand); font-weight: 600; }
+.st-sec { display: none; }
+.st-sec.show { display: block; }
+.st-sec .panel + .panel { margin-top: 14px; }
+
+.switch { width: 38px; height: 21px; border-radius: 11px; background: #cbd5e3; position: relative; cursor: pointer; transition: background .18s; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .18s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.switch.on { background: var(--brand); }
+.switch.on::after { left: 19px; }
+.notif-row { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid #eef2f7; }
+.notif-row:last-child { border-bottom: 0; }
+.notif-row .m { flex: 1; }
+.notif-row .nt { font-size: 13.5px; font-weight: 550; }
+.notif-row .nd { font-size: 12px; color: var(--ink-3); }
+
+.sec-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0; }
+.sec-card { padding: 16px 18px; border-right: 1px solid var(--line); }
+.sec-card:last-child { border-right: 0; }
+.sec-card .sc-t { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.sec-card .sc-d { font-size: 12.3px; color: var(--ink-3); margin-top: 5px; line-height: 1.6; }
+@media (max-width: 920px) { .st-layout { grid-template-columns: 1fr; } .sec-card { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body data-page="settings">
+<main class="tl-content">
+  <div class="st-layout">
+    <!-- 设置导航 -->
+    <nav class="panel st-nav" id="stNav"></nav>
+
+    <div>
+      <!-- 组织与成员 -->
+      <div class="st-sec" data-sec="org">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">租户信息</div><div class="spacer"></div><span class="tag green dot">运行正常</span></div>
+          <div class="panel-body" style="padding-top:8px">
+            <div class="kv"><span class="k">租户名称</span><span class="v">他山世界</span></div>
+            <div class="kv"><span class="k">覆盖部门</span><span class="v">财务 · 法务 · 人力 · 采购 · 客服</span></div>
+            <div class="kv"><span class="k">成员数量</span><span class="v">42 人 · 在线 31 人</span></div>
+            <div class="kv"><span class="k">数字员工</span><span class="v">5 个 · 全部绑定责任人</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">成员列表</div><div class="spacer"></div><button class="btn sm primary" onclick="TL.toast('成员邀请由管理员发起')">邀请成员</button></div>
+          <table class="table">
+            <thead><tr><th>姓名</th><th>部门</th><th>角色</th><th>数字员工</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="strong">张敏</td><td>运营管理部</td><td><span class="tag blue">管理员</span></td><td class="muted">—</td><td><span class="tag green dot">在线</span></td></tr>
+              <tr><td class="strong">李文博</td><td>法务部</td><td><span class="tag purple">复核人</span></td><td>合同法务助手</td><td><span class="tag green dot">在线</span></td></tr>
+              <tr><td class="strong">陈雨</td><td>财务部</td><td><span class="tag purple">复核人</span></td><td>财务票据助手</td><td><span class="tag green dot">在线</span></td></tr>
+              <tr><td class="strong">王倩</td><td>人力资源部</td><td><span class="tag">业务成员</span></td><td>入职服务助手</td><td><span class="tag">离线</span></td></tr>
+              <tr><td class="strong">周扬</td><td>供应链管理部</td><td><span class="tag">业务成员</span></td><td>供应商对账助手</td><td><span class="tag green dot">在线</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 角色权限 -->
+      <div class="st-sec" data-sec="role">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">角色权限矩阵</div><span class="panel-desc">按查看、试运行、复核、配置、审计五类动作划分边界</span></div>
+          <table class="table">
+            <thead><tr><th>角色</th><th>查看范围</th><th>试运行</th><th>复核决策</th><th>配置变更</th><th>审计日志</th></tr></thead>
+            <tbody>
+              <tr><td class="strong">管理员</td><td>全部</td><td><span class="tag green">允许</span></td><td><span class="tag green">允许</span></td><td><span class="tag green">允许</span></td><td>全部可查</td></tr>
+              <tr><td class="strong">复核人</td><td>授权范围</td><td><span class="tag green">允许</span></td><td><span class="tag green">允许</span></td><td><span class="tag red">不可</span></td><td>本部门</td></tr>
+              <tr><td class="strong">业务成员</td><td>本部门</td><td><span class="tag amber">预设任务</span></td><td><span class="tag red">不可</span></td><td><span class="tag red">不可</span></td><td>摘要</td></tr>
+              <tr><td class="strong">外部访客</td><td>脱敏数据</td><td><span class="tag amber">预设任务</span></td><td><span class="tag red">不可</span></td><td><span class="tag red">不可</span></td><td>不可查</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">高危动作约束</div></div>
+          <div class="panel-body" style="padding-top:8px">
+            <div class="kv"><span class="k">对外发送 / 付款建议确认</span><span class="v">需责任人本人确认</span></div>
+            <div class="kv"><span class="k">权限越级开通</span><span class="v">双部门会签</span></div>
+            <div class="kv"><span class="k">流程知识资源删除</span><span class="v">管理员 + 负责人双确认</span></div>
+            <div class="kv"><span class="k">默认模型切换</span><span class="v">管理员操作并留痕</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 模型服务 -->
+      <div class="st-sec" data-sec="model">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">模型服务连接</div><div class="spacer"></div><button class="btn sm" onclick="testConn()">连接测试</button></div>
+          <div class="panel-body" style="padding-top:8px">
+            <div class="kv"><span class="k">接入方式</span><span class="v">企业后端统一接入</span></div>
+            <div class="kv"><span class="k">本地服务端口</span><span class="v num">8787</span></div>
+            <div class="kv"><span class="k">当前默认模型</span><span class="v">DeepSeek-V4-Flash</span></div>
+            <div class="kv"><span class="k">连接状态</span><span class="v" id="connState">未检测</span></div>
+            <div class="kv"><span class="k">访问密钥</span><span class="v">仅保存在企业后端，前端与浏览器不可见</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">调用配额</div></div>
+          <div class="panel-body" style="padding-top:8px">
+            <div class="kv"><span class="k">本月预算使用</span><span class="v num">38%</span></div>
+            <div class="bar" style="margin:4px 0 12px"><i style="width:38%"></i></div>
+            <div class="kv"><span class="k">单部门日上限</span><span class="v num">2,000 次</span></div>
+            <div class="kv"><span class="k">超额策略</span><span class="v">自动降级至轻量模型并通知管理员</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 安全与审计 -->
+      <div class="st-sec" data-sec="security">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">安全边界</div><div class="spacer"></div><span class="tag green dot">全部生效</span></div>
+          <div class="sec-card-grid">
+            <div class="sec-card"><div class="sc-t">输出边界</div><div class="sc-d">数字员工只输出建议、依据与下一步，不直接修改业务系统数据。</div></div>
+            <div class="sec-card"><div class="sc-t">数据脱敏</div><div class="sc-d">身份证号、银行账户等敏感字段在调用模型前自动脱敏。</div></div>
+            <div class="sec-card"><div class="sc-t">访问隔离</div><div class="sc-d">每个助手按授权范围访问数据，越界请求直接拒绝并告警。</div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">审计日志</div><div class="spacer"></div><button class="btn sm" onclick="TL.toast('审计导出需管理员权限')">导出</button></div>
+          <table class="table">
+            <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td class="muted">14:32</td><td>李文博</td><td>确认知识版本</td><td>合同模板库 v5.1</td><td><span class="tag green">成功</span></td></tr>
+              <tr><td class="muted">14:21</td><td>张敏</td><td>复核通过</td><td>发票连号提醒</td><td><span class="tag green">成功</span></td></tr>
+              <tr><td class="muted">13:48</td><td>李文博</td><td>升级处理</td><td>合同印章版本不符</td><td><span class="tag amber">转法务总监</span></td></tr>
+              <tr><td class="muted">11:32</td><td>陈雨</td><td>退回补充</td><td>报销超标说明</td><td><span class="tag green">成功</span></td></tr>
+              <tr><td class="muted">10:15</td><td>陈雨</td><td>更新知识</td><td>发票识别规则 v2.4</td><td><span class="tag green">成功</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 通知设置 -->
+      <div class="st-sec" data-sec="notify">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">通知订阅</div><span class="panel-desc">按角色推送到工作台与邮件</span></div>
+          <div>
+            <div class="notif-row"><div class="m"><div class="nt">复核任务提醒</div><div class="nd">新任务进入复核队列、临近时限时提醒处理人</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+            <div class="notif-row"><div class="m"><div class="nt">高风险告警</div><div class="nd">命中高风险规则时立即通知责任人与管理员</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+            <div class="notif-row"><div class="m"><div class="nt">流程知识资源更新通知</div><div class="nd">关注的流程知识资源有新版本或待确认变更时提醒</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+            <div class="notif-row"><div class="m"><div class="nt">经营周报</div><div class="nd">每周一上午推送各业务区运行摘要</div></div><span class="switch" onclick="this.classList.toggle('on')"></span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/ui.js"></script>
+<script>
+var SECS = [["org", "组织与成员"], ["role", "角色权限"], ["model", "模型服务"], ["security", "安全与审计"], ["notify", "通知设置"]];
+var curSec = "org";
+
+function renderNav() {
+  document.getElementById("stNav").innerHTML = SECS.map(function (s) {
+    return '<button class="' + (s[0] === curSec ? "active" : "") + '" onclick="setSec(\'' + s[0] + '\')">' + s[1] + "</button>";
+  }).join("");
+  document.querySelectorAll(".st-sec").forEach(function (el) {
+    el.classList.toggle("show", el.getAttribute("data-sec") === curSec);
+  });
+}
+function setSec(s) { curSec = s; renderNav(); }
+
+function testConn() {
+  var el = document.getElementById("connState");
+  el.textContent = "检测中…";
+  fetch(TL.proxy + "/health").then(function (r) { return r.json(); }).then(function (d) {
+    el.innerHTML = '<span class="tag green dot">已连接 · ' + (d.model || "") + "</span>";
+  }).catch(function () {
+    el.innerHTML = '<span class="tag red">未连接 · 请启动本机模型服务（8787）</span>';
+  });
+}
+
+renderNav();
+</script>
+</body>
+</html>

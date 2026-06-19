@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型调度 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css?v=20260619-demo-layout">
+<style>
+body { background: #f4f7fb; }
+  .model-console {
+  min-height: calc(100vh - 24px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.model-console-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #dfe7f2;
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 12px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
+}
+.model-console-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.model-console-title h1 {
+  margin: 0;
+  color: #14213d;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.model-console-title p {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-console-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #eaf8ef;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 800;
+}
+.model-console-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.model-console-status.offline { background: #fff1f2; color: #be123c; }
+.model-console-actions { display: flex; gap: 8px; flex: none; }
+.model-console-btn {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #d5e2f4;
+  background: #fff;
+  color: #1f4fd5;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 0 11px;
+  cursor: pointer;
+}
+.model-console-btn.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+.model-console-frame {
+  width: 100%;
+  height: calc(100vh - 104px);
+  min-height: 620px;
+  border: 1px solid #dfe7f2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .055);
+  overflow: hidden;
+}
+.model-console-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #fff;
+}
+@media (max-width: 900px) {
+  .model-console-bar { align-items: flex-start; flex-direction: column; }
+  .model-console-title p { white-space: normal; }
+  .model-console-actions { width: 100%; }
+  .model-console-btn { flex: 1; }
+}
+</style>
+</head>
+<body data-page="route">
+<main class="tl-content">
+  <section class="model-console">
+    <header class="model-console-bar">
+      <div class="model-console-title">
+        <span class="model-console-status offline" id="modelConsoleStatus">检测中</span>
+        <div>
+          <h1>模型管理中台</h1>
+          <p id="modelConsoleHint">正在连接本机模型管理台。</p>
+        </div>
+      </div>
+      <div class="model-console-actions">
+        <button class="model-console-btn" id="modelReload" type="button">重新载入</button>
+        <button class="model-console-btn primary" id="modelOpen" type="button">打开管理台</button>
+      </div>
+    </header>
+    <div class="model-console-frame">
+      <iframe id="modelConsoleFrame" src="about:blank" title="模型调度管理台"></iframe>
+    </div>
+  </section>
+</main>
+<script src="assets/ui.js?v=20260619-demo-layout"></script>
+<script>
+(function () {
+  var frame = document.getElementById("modelConsoleFrame");
+  var status = document.getElementById("modelConsoleStatus");
+  var hint = document.getElementById("modelConsoleHint");
+  var reload = document.getElementById("modelReload");
+  var open = document.getElementById("modelOpen");
+
+  function setStatus(ok, text, detail) {
+    if (status) {
+      status.textContent = text;
+      status.classList.toggle("offline", !ok);
+    }
+    if (hint) hint.textContent = detail;
+  }
+
+  function check() {
+    setStatus(false, "检测中", "正在连接本机模型管理台。");
+    fetch("/model-console/status", { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function () {
+        setStatus(true, "在线", "已接入本机模型管理中台；初始管理员 root，默认密码 123456。");
+        if (frame && (!frame.getAttribute("src") || frame.getAttribute("src") === "about:blank")) {
+          frame.setAttribute("src", "/ui/token?t=" + Date.now());
+        }
+      })
+      .catch(function () {
+        setStatus(false, "离线", "模型管理台未启动，请先运行演示前自检或启动模型调度服务。");
+      });
+  }
+
+  if (reload && frame) {
+    reload.addEventListener("click", function () {
+      frame.src = "/ui/token?t=" + Date.now();
+      check();
+    });
+  }
+  if (open) {
+    open.addEventListener("click", function () {
+      frame.src = "/ui/token?open=" + Date.now();
+    });
+  }
+  check();
+})();
+</script>
+</body>
+</html>
