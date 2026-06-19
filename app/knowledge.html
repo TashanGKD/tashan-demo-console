@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识资产 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.kr-layout { display: grid; grid-template-columns: 280px minmax(0,1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.domain-item { padding: 12px 16px; border-bottom: 1px solid #eef2f7; border-left: 3px solid transparent; cursor: pointer; }
+.domain-item:hover { background: #f7faff; }
+.domain-item.active { background: #f1f6ff; border-left-color: var(--brand); }
+.domain-name { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.domain-name .cnt { margin-left: auto; color: var(--ink-3); font-size: 12px; font-weight: 500; }
+.domain-desc { color: var(--ink-3); font-size: 11.5px; margin: 3px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.domain-ico { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; flex: none; }
+.res-toolbar { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
+.resource-name { display: flex; gap: 9px; align-items: center; }
+.resource-ico { width: 30px; height: 30px; border-radius: 8px; background: var(--cyan-weak); color: var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 650; flex: none; }
+.mini { color: var(--ink-3); font-size: 11.5px; margin-top: 1px; }
+.node-stack { display: flex; gap: 5px; flex-wrap: wrap; }
+.node-pill { font-size: 11.5px; background: #f2f6fb; border: 1px solid #e2e9f3; border-radius: 5px; padding: 1px 6px; color: var(--ink-2); }
+.write-state { display: grid; gap: 5px; min-width: 120px; }
+.write-state .line { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-3); }
+.write-state .line b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.kr-foot { padding: 11px 16px; display: flex; color: var(--ink-3); font-size: 12px; }
+.link-grid { display: grid; gap: 8px; }
+.link-row { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 10px; padding: 8px 0; border-bottom: 1px dashed #e8edf4; }
+.link-row .k { color: var(--ink-3); }
+.link-row .v { font-weight: 550; }
+.timeline { display: grid; gap: 8px; }
+.timeline .t { border: 1px solid #e4ebf5; border-radius: 8px; padding: 8px 10px; background: #fbfdff; }
+.timeline .t b { display: block; margin-bottom: 2px; }
+.timeline .t span { color: var(--ink-3); font-size: 12px; }
+.kr-runtime { margin-top: 12px; display: grid; grid-template-columns: 180px 180px minmax(0,1fr); gap: 10px; align-items: stretch; }
+.runtime-card { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px 12px; }
+.runtime-card .k { color: var(--ink-3); font-size: 12px; margin-bottom: 4px; }
+.runtime-card .v { font-weight: 700; color: var(--ink); }
+.runtime-card.note { display: flex; align-items: center; color: var(--ink-2); font-size: 12px; line-height: 1.6; background: #fbfdff; }
+.kr-table th:nth-child(1), .kr-table td:nth-child(1) { width: 26%; }
+.kr-table th:nth-child(2), .kr-table td:nth-child(2) { width: 15%; }
+.kr-table th:nth-child(3), .kr-table td:nth-child(3) { width: 25%; }
+.kr-table th:nth-child(4), .kr-table td:nth-child(4) { width: 24%; }
+.kr-table th:nth-child(5), .kr-table td:nth-child(5) { width: 10%; }
+@media (max-width: 1100px) { .kr-layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="knowledge">
+<main class="tl-content">
+  <div class="stat-strip">
+    <div class="stat-cell"><div class="stat-label">文档资源</div><div class="stat-value" id="statResources">42</div><div class="stat-foot">已进入流程资源目录</div></div>
+    <div class="stat-cell"><div class="stat-label">已绑定流程</div><div class="stat-value" id="statFlows">12</div><div class="stat-foot">覆盖 5 个业务域</div></div>
+    <div class="stat-cell"><div class="stat-label">检索节点</div><div class="stat-value" id="statNodes">18</div><div class="stat-foot">均由流程编排调用</div></div>
+    <div class="stat-cell"><div class="stat-label">已发布接口</div><div class="stat-value" id="statApis">7</div><div class="stat-foot">供助手和团队调用</div></div>
+    <div class="stat-cell"><div class="stat-label">待处理更新</div><div class="stat-value" id="statPending">5</div><div class="stat-foot"><span class="warn">版本或索引待刷新</span></div></div>
+  </div>
+  <div class="kr-runtime">
+    <div class="runtime-card"><div class="k">流程运行端</div><div class="v" id="runtimeCanvas">检测中</div></div>
+    <div class="runtime-card"><div class="k">文档资源接口</div><div class="v" id="runtimeDocs">检测中</div></div>
+    <div class="runtime-card note" id="runtimeNote">正在读取流程知识资源目录。</div>
+  </div>
+
+  <div class="kr-layout">
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title">业务域资源</div><div class="spacer"></div><span class="tag green dot">已接入流程</span></div>
+      <div id="domainList"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">流程知识资源</div><div class="panel-desc">文档资源不直接对外使用，统一由流程检索节点和已发布接口调用</div></div>
+        <div class="spacer"></div>
+        <button class="btn sm" onclick="TL.toast('由流程编排工作台同步文档资源')">同步资源</button>
+        <button class="btn sm primary" onclick="TL.toast('试运行会通过流程接口读取资源')">试运行接口</button>
+      </div>
+      <div class="res-toolbar">
+        <input class="input" id="resSearch" placeholder="搜索资源、流程或接口" style="width:260px" oninput="renderResources()">
+        <select class="input" id="stateFilter" style="width:150px" onchange="renderResources()">
+          <option value="">全部状态</option>
+          <option value="已发布">已发布</option>
+          <option value="待刷新">待刷新</option>
+          <option value="待授权">待授权</option>
+        </select>
+      </div>
+      <table class="table kr-table">
+        <thead><tr><th>文档资源</th><th>切片与索引</th><th>流程与节点</th><th>接口与授权</th><th>状态</th></tr></thead>
+        <tbody id="resourceBody"></tbody>
+      </table>
+      <div class="kr-foot"><span id="resourceCount"></span><div style="flex:1"></div><span>资源由流程编排后统一对外提供接口</span></div>
+    </section>
+  </div>
+</main>
+
+<div class="mask" id="resMask" onclick="closeResource()"></div>
+<aside class="drawer" id="resDrawer" style="width:520px">
+  <div class="drawer-head" id="resHead"></div>
+  <div class="drawer-body" id="resDetail"></div>
+  <div class="drawer-foot">
+    <button class="btn" onclick="TL.toast('已发起索引刷新任务')">刷新索引</button>
+    <button class="btn primary" onclick="TL.toast('已打开关联流程试运行')">试运行流程</button>
+  </div>
+</aside>
+
+<script src="assets/ui.js"></script>
+<script>
+var DOMAINS = [
+  { id: "", name: "全部资源", color: "#5b7a99", desc: "所有进入流程的文档资源", count: 42, health: 96 },
+  { id: "finance", name: "财务", color: "#15943b", desc: "票据、预算、付款与对账规则", count: 11, health: 98 },
+  { id: "legal", name: "法务", color: "#2563eb", desc: "合同模板、风险条款与审查意见", count: 9, health: 95 },
+  { id: "hr", name: "人力", color: "#8b5cf6", desc: "入职材料、工位权限与组织规则", count: 7, health: 94 },
+  { id: "service", name: "客户服务", color: "#0ea5c9", desc: "服务等级、工单分类与回复口径", count: 8, health: 97 },
+  { id: "supply", name: "供应链", color: "#e1940e", desc: "准入标准、采购合同与对账规则", count: 7, health: 92 },
+  { id: "general", name: "企业接入", color: "#4b6b8f", desc: "外部助手授权资料、流程接口与审计边界", count: 1, health: 100 }
+];
+var RESOURCES = [
+  { name: "外部助手授权资料目录", domain: "general", version: "runtime", chunks: 12, index: 100, flow: "外部助手接入流程", nodes: ["接入声明解析", "授权资料检索", "复核边界校验", "审计留痕写入"], api: "/api/agents/run", grants: ["外部助手接入声明"], skills: [{ name: "外部助手接入声明", status: "已上岗", review: ["越权动作、高风险结论、对外正式输出、关键业务回写"], tools: ["读取授权资料", "执行流程接口", "提交可信复核"] }], status: "已发布", update: "实时", events: ["实时 已授权外部助手通过虚拟工位调用", "复核边界与审计规则已同步人工复核队列"] },
+  { name: "发票识别规则", domain: "finance", version: "v2.3", chunks: 126, index: 100, flow: "发票审核流程", nodes: ["票据识别检索", "规则校验"], api: "/api/workflows/invoice/run", grants: ["财务票据助手", "票据审核团队", "发票审核能力包"], status: "已发布", update: "今天 10:15", events: ["10:15 索引刷新完成", "09:42 流程接口试运行通过", "昨天 18:20 财务授权人确认规则版本"] },
+  { name: "费用科目与预算口径", domain: "finance", version: "v3.1", chunks: 84, index: 100, flow: "费用归类流程", nodes: ["费用科目检索"], api: "/api/workflows/expense/run", grants: ["付款前检查助手", "月结对账团队"], status: "已发布", update: "05-28", events: ["05-28 版本发布", "05-27 完成评测集回归"] },
+  { name: "合同模板库", domain: "legal", version: "v5.1", chunks: 168, index: 100, flow: "合同初审流程", nodes: ["模板检索", "条款比对"], api: "/api/workflows/contract/run", grants: ["合同法务助手", "合同初审团队", "条款比对能力包"], status: "已发布", update: "今天 14:32", events: ["14:32 索引刷新完成", "14:10 已同步到合同初审流程", "13:55 高风险条款评测通过"] },
+  { name: "风险条款词典", domain: "legal", version: "v3.0", chunks: 92, index: 100, flow: "合同续签提醒", nodes: ["风险条款检索"], api: "/api/workflows/renewal/run", grants: ["续签提醒助手", "高风险条款复核团队"], status: "已发布", update: "05-21", events: ["05-21 词典更新", "05-20 复核边界同步"] },
+  { name: "工位权限矩阵", domain: "hr", version: "v2.1", chunks: 73, index: 72, flow: "权限申请流程", nodes: ["工位权限检索", "越级判断"], api: "/api/workflows/permission/run", grants: ["工位权限助手", "权限申请团队"], status: "待刷新", update: "04-02", events: ["今天 09:20 组织架构字段变更", "今天 09:25 等待重新切片", "04-02 上一版已发布"] },
+  { name: "入职清单模板", domain: "hr", version: "v1.6", chunks: 58, index: 100, flow: "入职办理流程", nodes: ["材料核验检索"], api: "/api/workflows/onboarding/run", grants: ["入职服务助手", "入职办理团队"], status: "已发布", update: "05-08", events: ["05-08 已发布", "05-07 试运行通过"] },
+  { name: "服务等级与升级规则", domain: "service", version: "v4.0", chunks: 111, index: 100, flow: "客户工单处理", nodes: ["服务等级检索", "升级规则判断"], api: "/api/workflows/ticket/run", grants: ["客户工单助手", "工单分诊团队", "服务质检能力包"], status: "已发布", update: "05-25", events: ["05-25 已发布", "05-24 赔付边界完成复核"] },
+  { name: "回复模板库", domain: "service", version: "v2.7", chunks: 96, index: 88, flow: "服务升级流程", nodes: ["回复口径检索"], api: "/api/workflows/service-reply/run", grants: ["服务质检助手", "重点客户响应团队"], status: "待授权", update: "05-16", events: ["今天 11:02 新增重点客户模板", "今天 11:08 等待授权到响应团队"] },
+  { name: "供应商准入标准", domain: "supply", version: "v1.9", chunks: 79, index: 100, flow: "采购异常处理", nodes: ["准入标准检索"], api: "/api/workflows/vendor/run", grants: ["采购履约助手", "供应商协同团队"], status: "已发布", update: "昨天 18:40", events: ["昨天 18:40 已确认", "昨天 18:20 流程接口试运行通过"] },
+  { name: "对账规则库", domain: "supply", version: "v2.4", chunks: 105, index: 76, flow: "供应商对账流程", nodes: ["对账规则检索", "差异容差判断"], api: "/api/workflows/reconcile/run", grants: ["供应商对账助手", "供应商协同团队", "账单匹配能力包"], status: "待刷新", update: "05-18", events: ["今天 08:10 新增提前付款规则", "今天 08:18 待刷新索引", "05-18 上一版已发布"] }
+];
+var curDomain = "", curIndex = -1;
+var API_BASE = window.TOPICLINK_API || "http://127.0.0.1:8787";
+
+function tag(status) {
+  if (status === "已发布") return '<span class="tag green">已发布</span>';
+  if (status === "待刷新") return '<span class="tag amber">待刷新</span>';
+  return '<span class="tag red">待授权</span>';
+}
+function domainOf(id) { return DOMAINS.find(function (x) { return x.id === id; }) || DOMAINS[0]; }
+function asList(v) { return Array.isArray(v) ? v : []; }
+function text(v) { return v == null ? "" : String(v); }
+function renderDomains() {
+  document.getElementById("domainList").innerHTML = DOMAINS.map(function (d) {
+    return '<div class="domain-item' + (curDomain === d.id ? " active" : "") + '" onclick="setDomain(\'' + d.id + '\')">' +
+      '<div class="domain-name"><span class="domain-ico" style="background:' + d.color + '">' + d.name[0] + '</span>' + d.name + '<span class="cnt">' + d.count + '</span></div>' +
+      '<div class="domain-desc">' + d.desc + '</div><div class="bar"><i class="' + (d.health >= 95 ? "green" : "amber") + '" style="width:' + d.health + '%"></i></div></div>';
+  }).join("");
+}
+function setDomain(id) { curDomain = id; renderDomains(); renderResources(); }
+function filtered() {
+  var kw = document.getElementById("resSearch").value.trim();
+  var state = document.getElementById("stateFilter").value;
+  return RESOURCES.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) {
+    var r = x.r, hay = [r.name, r.flow, r.api, asList(r.grants).join("、"), asList(r.nodes).join("、")].join(" ");
+    return (!curDomain || r.domain === curDomain) && (!state || r.status === state) && (!kw || hay.indexOf(kw) >= 0);
+  });
+}
+function renderResources() {
+  var rows = filtered();
+  document.getElementById("resourceBody").innerHTML = rows.map(function (x) {
+    var r = x.r, d = domainOf(r.domain);
+    return '<tr class="clickable" onclick="openResource(' + x.i + ')">' +
+      '<td><div class="resource-name"><span class="resource-ico">资</span><div><div class="strong">' + r.name + '</div><div class="mini">' + d.name + ' · ' + r.version + ' · 更新 ' + r.update + '</div></div></div></td>' +
+      '<td><div class="write-state"><div class="line"><span>切片</span><b>' + r.chunks + '</b></div><div class="bar"><i class="' + (r.index >= 95 ? "green" : "amber") + '" style="width:' + r.index + '%"></i></div><div class="line"><span>索引</span><b>' + r.index + '%</b></div></div></td>' +
+      '<td><div class="strong">' + r.flow + '</div><div class="node-stack" style="margin-top:5px">' + asList(r.nodes).map(function (n) { return '<span class="node-pill">' + n + '</span>'; }).join("") + '</div></td>' +
+      '<td><code>' + r.api + '</code><div class="mini" style="margin-top:4px">' + asList(r.grants).slice(0, 2).join("、") + ' 等 ' + asList(r.grants).length + ' 项</div></td>' +
+      '<td>' + tag(r.status) + '<div style="margin-top:8px"><button class="btn sm" onclick="event.stopPropagation();openResource(' + x.i + ')">查看链路</button></div></td></tr>';
+  }).join("") || '<tr><td colspan="5" class="muted" style="text-align:center;padding:32px">没有匹配的流程资源</td></tr>';
+  document.getElementById("resourceCount").textContent = "共 " + rows.length + " 项流程知识资源";
+}
+function openResource(i) {
+  curIndex = i;
+  var r = RESOURCES[i], d = domainOf(r.domain);
+  document.getElementById("resHead").innerHTML =
+    '<span class="resource-ico" style="width:36px;height:36px">资</span><div><div class="drawer-title">' + r.name + '</div><div class="panel-desc">' + d.name + ' · ' + r.version + ' · ' + r.flow + '</div></div>' +
+    tag(r.status) + '<button class="x-btn" onclick="closeResource()">×</button>';
+  document.getElementById("resDetail").innerHTML =
+    '<div class="sec-label">流程调用链路</div><div class="link-grid">' +
+    row("文档资源", r.name + "（" + r.version + "）") +
+    row("切片与索引", r.chunks + " 段 · 索引写入 " + r.index + "%") +
+    row("关联流程", r.flow) +
+    row("检索节点", asList(r.nodes).join("、")) +
+    row("发布接口", r.api) +
+    row("授权对象", asList(r.grants).join("、")) +
+    (asList(r.skills).length ? row("已上岗 Skill", asList(r.skills).map(function (s) { return s.name + "（" + (s.status || "状态未知") + "）"; }).join("、")) : "") +
+    (asList(r.skills).length ? row("复核边界", asList(r.skills).map(function (s) { return asList(s.review).join("、"); }).filter(Boolean).join("；")) : "") +
+    '</div><div class="sec-label">更新记录</div><div class="timeline">' +
+    asList(r.events).map(function (e) { return '<div class="t"><b>' + text(e).split(" ")[0] + '</b><span>' + text(e).substring(text(e).indexOf(" ") + 1) + '</span></div>'; }).join("") +
+    '</div><div class="sec-label">说明</div><p class="muted">该资源不直接作为独立入口对外使用，只通过流程检索节点和已发布接口被数字员工、协同团队或能力包调用。</p>';
+  document.getElementById("resDrawer").classList.add("show");
+  document.getElementById("resMask").classList.add("show");
+}
+function row(k, v) { return '<div class="link-row"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+function closeResource() {
+  document.getElementById("resDrawer").classList.remove("show");
+  document.getElementById("resMask").classList.remove("show");
+}
+function renderStats(stats) {
+  if (!stats) return;
+  document.getElementById("statResources").textContent = stats.resources;
+  document.getElementById("statFlows").textContent = stats.flows;
+  document.getElementById("statNodes").textContent = stats.nodes;
+  document.getElementById("statApis").textContent = stats.apis;
+  document.getElementById("statPending").textContent = stats.pending;
+}
+function renderRuntime(runtime) {
+  if (!runtime) return;
+  document.getElementById("runtimeCanvas").textContent = runtime.canvas && runtime.canvas.state ? runtime.canvas.state : runtime.status;
+  document.getElementById("runtimeDocs").textContent = runtime.documentStore && runtime.documentStore.state ? runtime.documentStore.state : runtime.status;
+  document.getElementById("runtimeNote").textContent = (runtime.note || "已读取流程知识资源目录。") + " 最后检测：" + new Date(runtime.checkedAt || Date.now()).toLocaleTimeString("zh-CN", { hour12: false });
+}
+async function loadKnowledgeResources() {
+  try {
+    var resp = await fetch(API_BASE + "/api/knowledge/resources", { cache: "no-store" });
+    if (!resp.ok) throw new Error("接口返回 " + resp.status);
+    var data = await resp.json();
+    DOMAINS = data.domains || DOMAINS;
+    RESOURCES = data.resources || RESOURCES;
+    renderStats(data.stats);
+    renderRuntime(data.runtime);
+    renderDomains();
+    renderResources();
+  } catch (err) {
+    document.getElementById("runtimeCanvas").textContent = "本地快照";
+    document.getElementById("runtimeDocs").textContent = "本地快照";
+    document.getElementById("runtimeNote").textContent = "后端资源目录暂不可读，当前展示本地资源快照。";
+  }
+}
+renderDomains();
+renderResources();
+loadKnowledgeResources();
+</script>
+</body>
+</html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虚拟工位 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css?v=20260614-demo-fallback">
+<style>
+.ws-toolbar { display: flex; align-items: center; gap: 12px; margin: 16px 0 14px; flex-wrap: wrap; }
+.ws-toolbar .tabs { flex-wrap: wrap; }
+.ws-switch { display: inline-flex; align-items: center; padding: 4px; border: 1px solid #dfe7f2; background: #fff; border-radius: 12px; box-shadow: 0 8px 22px rgba(15, 23, 42, .05); }
+.ws-switch button { min-width: 116px; border: 0; background: transparent; border-radius: 9px; height: 34px; padding: 0 16px; color: var(--ink-2); font-weight: 700; cursor: pointer; }
+.ws-switch button.active { background: #111827; color: #fff; }
+.domain-tabs { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.domain-tabs .tab { height: 30px; font-size: 12px; }
+.wm-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.wm-chip { border: 1px solid #dce7f5; background: #f8fbff; color: var(--ink-2); border-radius: 6px; padding: 2px 6px; font-size: 11px; line-height: 1.35; }
+.wm-guard { margin-top: 8px; padding: 7px 8px; border-radius: 7px; background: #fff8ea; color: #8a5a00; font-size: 11.5px; line-height: 1.45; }
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(308px, 1fr)); gap: 14px; }
+
+.sp-card { display: flex; flex-direction: column; padding: 16px 17px 13px; cursor: pointer; transition: box-shadow .15s, transform .15s, border-color .15s; }
+.sp-card:hover { box-shadow: 0 8px 24px rgba(20,33,61,.1); transform: translateY(-2px); border-color: #c8d6ee; }
+.sp-card.selected { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(37,99,235,.12), 0 8px 24px rgba(20,33,61,.1); }
+.sp-head { display: flex; align-items: center; gap: 10px; }
+.sp-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #fff; flex: none; }
+.sp-name { font-size: 14.5px; font-weight: 650; }
+.sp-domain { font-size: 11.5px; color: var(--ink-3); }
+.sp-head .tag { margin-left: auto; }
+.sp-desc { font-size: 12.5px; color: var(--ink-2); margin: 10px 0 11px; min-height: 36px; }
+.sp-rows { border-top: 1px solid #eef2f7; }
+.sp-row { display: flex; gap: 8px; font-size: 12px; padding: 6px 0; border-bottom: 1px dashed #eef2f7; }
+.sp-row:last-child { border-bottom: 0; }
+.sp-row .k { color: var(--ink-3); flex: none; width: 60px; }
+.sp-row .v { color: var(--ink-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-foot { display: flex; align-items: center; margin-top: 11px; padding-top: 11px; border-top: 1px solid #eef2f7; font-size: 11.5px; color: var(--ink-3); gap: 10px; }
+.sp-foot .btn { margin-left: 0; flex: none; }
+.value-mini { margin-top: 9px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.value-mini span { border: 1px solid #e6edf6; background: #fbfdff; border-radius: 7px; padding: 5px 6px; font-size: 11px; color: var(--ink-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.value-mini b { color: var(--ink); font-weight: 700; }
+.ws-queue {
+  margin: 0 0 14px;
+  border: 1px solid #dfe7f2;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, .05);
+}
+.ws-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf2f7;
+}
+.ws-queue-head b { font-size: 14px; }
+.ws-queue-head span { color: var(--ink-3); font-size: 12px; }
+.ws-queue-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ws-queue.collapsed .ws-queue-list { display: none; }
+.ws-queue.collapsed { box-shadow: none; }
+.ws-queue.collapsed .ws-queue-head { border-bottom: 0; }
+.ws-queue-item {
+  padding: 11px 14px;
+  border-right: 1px solid #edf2f7;
+  min-width: 0;
+}
+.ws-queue-item:last-child { border-right: 0; }
+.ws-queue-item .q-title { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-queue-item .q-meta { margin-top: 4px; color: var(--ink-3); font-size: 11.5px; }
+.ws-queue-item .q-output { margin-top: 7px; color: var(--ink-2); font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 详情抽屉 */
+.dep-item { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px dashed #e8edf4; font-size: 13px; }
+.dep-item:last-child { border-bottom: 0; }
+.dep-item .di { width: 26px; height: 26px; border-radius: 7px; background: var(--cyan-weak); color: var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none; }
+.dep-item .tag { margin-left: auto; }
+.link-matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+.link-tile { border: 1px solid #e6edf6; border-radius: 8px; padding: 9px 10px; background: #fbfdff; min-height: 68px; }
+.link-tile b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.link-tile span { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.link-tile.warn { background: #fffaf0; border-color: #f4dfb7; }
+.registry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.registry-card { border: 1px solid #e6edf6; border-radius: 8px; padding: 9px 10px; background: #fbfdff; min-width: 0; }
+.registry-card b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.registry-card span { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.registry-card.warn { background: #fffaf0; border-color: #f4dfb7; }
+.ver-item { display: flex; gap: 10px; padding: 7px 0; font-size: 12.5px; border-bottom: 1px dashed #e8edf4; }
+.ver-item:last-child { border-bottom: 0; }
+.ver-item .vv { font-weight: 600; flex: none; width: 44px; }
+.ver-item .vd { color: var(--ink-2); flex: 1; }
+.ver-item .vt { color: var(--ink-3); flex: none; font-size: 11.5px; }
+.value-monitor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0 10px; }
+.value-kpi { border: 1px solid #e6edf6; border-radius: 8px; padding: 8px 9px; background: #fbfdff; }
+.value-kpi .k { color: var(--ink-3); font-size: 11px; }
+.value-kpi .v { margin-top: 3px; font-weight: 700; font-size: 14px; }
+.value-events { border: 1px solid #e6edf6; border-radius: 8px; overflow: hidden; }
+.value-event { display: grid; grid-template-columns: 58px 70px 1fr; gap: 8px; padding: 7px 9px; border-bottom: 1px dashed #edf2f7; font-size: 12px; color: var(--ink-2); }
+.value-event:last-child { border-bottom: 0; }
+.value-event b { color: var(--ink); font-weight: 650; }
+.runtime-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.runtime-status-grid .rs { border: 1px solid #e6edf6; border-radius: 8px; padding: 8px 9px; background: #fbfdff; min-width: 0; }
+.runtime-status-grid .rs-k { color: var(--ink-3); font-size: 11px; }
+.runtime-status-grid .rs-v { margin-top: 3px; color: var(--ink); font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 添加技能包弹窗 */
+.add-item { display: flex; gap: 11px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eef2f7; }
+.add-item:last-child { border-bottom: 0; }
+.add-item .m { flex: 1; min-width: 0; }
+.add-item .an { font-size: 13.5px; font-weight: 600; }
+.add-item .ad { font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body data-page="station">
+<main class="tl-content">
+
+  <div class="stat-strip">
+    <div class="stat-cell"><div class="stat-label">已上岗技能包</div><div class="stat-value">12</div><div class="stat-foot">覆盖 5 类业务域</div></div>
+    <div class="stat-cell"><div class="stat-label">关联虚拟工位</div><div class="stat-value">128<small>/160</small></div><div class="stat-foot">在线率 80.0%</div></div>
+    <div class="stat-cell"><div class="stat-label">待补知识依赖</div><div class="stat-value">2</div><div class="stat-foot"><span class="warn">入职服务 · 客户工单</span></div></div>
+    <div class="stat-cell"><div class="stat-label">需复核动作</div><div class="stat-value">23</div><div class="stat-foot">全部留痕可追溯</div></div>
+    <div class="stat-cell"><div class="stat-label">近 24 小时试运行通过率</div><div class="stat-value">92.4<small>%</small></div><div class="stat-foot"><span class="up">↑ 1.8%</span> 较前日</div></div>
+  </div>
+
+  <div class="ws-toolbar">
+    <div class="ws-switch" id="wsTabs"></div>
+    <div class="spacer" style="flex:1"></div>
+    <input class="input" id="wsSearch" placeholder="搜索虚拟工位或技能" style="width:220px" oninput="renderGrid()">
+    <button class="btn primary" onclick="openAdd()">＋ 添加技能</button>
+    <div class="domain-tabs tabs light" id="wsDomainTabs"></div>
+  </div>
+
+  <section class="ws-queue collapsed" id="wsQueue" style="display:none">
+    <div class="ws-queue-head">
+      <b>近期工位留痕</b>
+      <span id="wsQueueSummary">读取虚拟工位自动任务记录...</span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn sm" type="button" onclick="toggleWorkstationTrace()">展开</button>
+      <button class="btn sm" type="button" onclick="refreshWorkstationTasks()">刷新</button>
+    </div>
+    <div class="ws-queue-list" id="wsQueueList"></div>
+  </section>
+
+  <div class="ws-grid" id="wsGrid"></div>
+</main>
+
+<!-- 技能包详情抽屉 -->
+<div class="mask" id="spMask" onclick="closeAll()"></div>
+<aside class="drawer" id="spDrawer" style="width:520px">
+  <div class="drawer-head" id="spHead"></div>
+  <div class="drawer-body" id="spBody"></div>
+  <div class="drawer-foot" id="spFoot">
+    <button class="btn" onclick="TL.toast('版本回退需管理员权限')">回退版本</button>
+    <button class="btn primary" onclick="TL.toast('已发起试运行，结果将进入人工复核队列')">发起试运行</button>
+  </div>
+</aside>
+
+<!-- 添加技能包 -->
+<div class="modal" id="addModal">
+  <div class="drawer-head">
+    <div><div class="drawer-title">添加技能包</div><div class="panel-desc">从企业技能目录选择，上岗前会自动检查知识与权限依赖</div></div>
+    <button class="x-btn" onclick="closeAll()">×</button>
+  </div>
+  <div class="drawer-body" id="addBody"></div>
+</div>
+
+<script src="assets/ui.js?v=20260614-demo-fallback"></script>
+<script src="assets/platform-map.js?v=20260614-profile-workstation"></script>
+<script>
+var DOMAINS = ["全部", "财务与票据", "合同与法务", "人力服务", "供应链", "客户服务", "通用"];
+var currentPkgId = null;
+var requestedSkillId = new URLSearchParams(location.search).get("skill");
+var requestedSkillOpened = false;
+var VALUE_BY_SKILL = {};
+var PKGS = [
+  {
+    id: "invoice", name: "发票处理", domain: "财务与票据", status: "已上岗", color: "#15943b", ver: "v2.3", seats: 26,
+    desc: "票面识别、验真、查重与入账建议，金额或税率异常自动停下来转人工。",
+    deps: [["发票识别规则", "v2.3", "已就绪"], ["税码与供应商词典", "v1.8", "已就绪"]],
+    perms: ["授权票据影像（只读）", "费用科目表（只读）", "付款台账（按授权对象范围）"],
+    review: ["金额超过 5 万元必复核", "凭证不完整退回补充", "疑似重复报销转人工"],
+    vers: [["v2.3", "新增跨币种税率校验", "05-21"], ["v2.2", "优化验真接口重试策略", "04-30"], ["v2.0", "接入新版识别引擎", "03-15"]]
+  },
+  {
+    id: "contract", name: "合同审查", domain: "合同与法务", status: "已上岗", color: "#2563eb", ver: "v5.1", seats: 18,
+    desc: "条款比对、续签到期提示与风险预警，输出逐条标注依据。",
+    deps: [["合同模板库", "v5.1", "已就绪"], ["风险条款词典", "v3.0", "已就绪"]],
+    perms: ["授权合同库（只读）", "客户主数据签约字段（只读）"],
+    review: ["关键条款偏离必复核", "对外意见需授权人确认"],
+    vers: [["v5.1", "补充数据合规条款规则", "05-21"], ["v5.0", "模板库结构升级", "04-12"]]
+  },
+  {
+    id: "onboard", name: "入职服务", domain: "人力服务", status: "待补知识", color: "#8b5cf6", ver: "v1.6", seats: 9,
+    desc: "入职材料核验、账号与权限申请单生成、流程节点提醒。",
+    deps: [["入职清单模板", "v1.6", "已就绪"], ["工位权限矩阵", "v2.1", "待更新"]],
+    perms: ["入职批次清单（读写）", "工位权限矩阵（只读）"],
+    review: ["权限越级申请必须人工审批", "材料异常转人工"],
+    vers: [["v1.6", "新增实习生入职流程", "05-08"], ["v1.5", "权限申请单模板更新", "04-02"]]
+  },
+  {
+    id: "supplier", name: "供应商对账", domain: "供应链", status: "已上岗", color: "#e1940e", ver: "v1.9", seats: 14,
+    desc: "采购、入库、发票三单匹配，差异定位与付款建议。",
+    deps: [["供应商准入标准", "v1.9", "待确认"], ["对账规则库", "v2.4", "已就绪"]],
+    perms: ["供应商台账（按负责人范围读写）", "采购订单对账字段（只读）"],
+    review: ["差异率超过 2% 必复核", "提前付款建议需人工确认"],
+    vers: [["v1.9", "差异原因分类细化", "05-18"], ["v1.8", "新增账期提醒", "04-22"]]
+  },
+  {
+    id: "ticket", name: "客户工单", domain: "客户服务", status: "试运行", color: "#0ea5c9", ver: "v3.2", seats: 32,
+    desc: "工单分类、优先级判定与回复建议，赔付与升级类全部转人工。",
+    deps: [["服务知识资源", "v4.0", "已就绪"], ["回复模板库", "v2.7", "已就绪"]],
+    perms: ["工单系统本组队列（读写）", "客户等级服务字段（只读）"],
+    review: ["赔付退款回复必复核", "重大投诉直接升级"],
+    vers: [["v3.2", "新增情绪识别路由", "05-25"], ["v3.1", "回复模板扩充", "05-02"]]
+  },
+  {
+    id: "cite", name: "知识引用", domain: "通用", status: "已上岗", color: "#6d4fd0", ver: "v2.0", seats: 86,
+    desc: "为所有助手提供企业知识检索、引用溯源与版本留痕。",
+    deps: [["企业流程知识索引", "全量", "已就绪"]],
+    perms: ["流程知识资源（按助手授权范围只读）"],
+    review: ["引用不可追溯时拒绝输出"],
+    vers: [["v2.0", "引用粒度细化到段落", "05-12"], ["v1.9", "新增版本对照", "04-18"]]
+  },
+  {
+    id: "minutes", name: "会议纪要", domain: "通用", status: "已上岗", color: "#5b7a99", ver: "v1.4", seats: 41,
+    desc: "会议录音转写、要点提炼与待办分发，待办仅生成草稿。",
+    deps: [["纪要模板", "v1.4", "已就绪"]],
+    perms: ["会议空间（参会范围内只读）"],
+    review: ["对外纪要需组织者确认"],
+    vers: [["v1.4", "支持多语言转写", "05-20"]]
+  },
+  {
+    id: "report", name: "经营周报", domain: "通用", status: "已上岗", color: "#0fa394", ver: "v1.2", seats: 12,
+    desc: "汇总各业务区运行数据，自动生成周报初稿与异常注记。",
+    deps: [["指标口径表", "v1.2", "已就绪"]],
+    perms: ["运营指标库（只读）"],
+    review: ["对外报告需负责人确认"],
+    vers: [["v1.2", "新增环比异常标注", "05-16"]]
+  }
+];
+var ADDABLE = [
+  { id: "audit", name: "报销稽核", desc: "差旅与费用报销的合规稽核，命中规则即时提醒", domain: "财务与票据" },
+  { id: "resume", name: "招聘初筛", desc: "简历结构化与工位匹配度初筛，结论仅供参考", domain: "人力服务" },
+  { id: "opinion", name: "舆情速报", desc: "公开渠道舆情聚合与分级提醒", domain: "客户服务" },
+  { id: "quote", name: "询价比价", desc: "供应商询价单汇总与历史价格对照", domain: "供应链" },
+  { id: "permission-check", name: "权限边界检查", desc: "任何助手调用资料、工具或流程前先校验工位、组织、数据范围与动作边界", domain: "通用" },
+  { id: "workflow-call", name: "流程接口调用", desc: "把已发布流程接口挂到工位，统一处理入参、试运行、失败重试和版本留痕", domain: "通用" },
+  { id: "review-submit", name: "复核提交", desc: "高风险结论、对外输出和业务回写自动生成复核单、证据链与决策入口", domain: "通用" },
+  { id: "audit-writeback", name: "审计写回", desc: "运行、工具调用、资料引用、人工决策和回写动作形成统一审计记录", domain: "通用" },
+  { id: "evidence-citation", name: "证据引用", desc: "所有对内建议和对外草稿必须带资料来源、命中片段、版本与有效期", domain: "通用" },
+  { id: "ops-report", name: "价值报表", desc: "按工位、能力包、助手和团队汇总产出次数、节省工时、复核覆盖和风险命中", domain: "通用" }
+];
+var backendLive = false;
+
+var curTab = "全部";
+var curView = "虚拟工位";
+var DOMAIN_SCENARIO = { "财务与票据": "财务", "合同与法务": "法务", "人力服务": "人力", "客户服务": "客户服务", "供应链": "供应链" };
+
+function scenarioForDomain(domain) {
+  var name = DOMAIN_SCENARIO[domain] || "";
+  var map = window.TL_PLATFORM_MAP;
+  if (!map || !name) return null;
+  return map.scenarioSkillMap.find(function (s) { return s.scenario === name; }) || null;
+}
+
+function linkTile(title, text, extraClass) {
+  return '<div class="link-tile' + (extraClass ? " " + extraClass : "") + '"><b>' + title + '</b><span>' + text + '</span></div>';
+}
+
+/* 7 日调用迷你柱：由 id 生成稳定伪随机序列 */
+function spark(p) {
+  var seed = 0;
+  for (var i = 0; i < p.id.length; i++) seed = (seed * 31 + p.id.charCodeAt(i)) % 997;
+  var bars = "";
+  for (var d = 0; d < 7; d++) {
+    seed = (seed * 73 + 41) % 997;
+    var h = 5 + (seed % 17);
+    bars += '<rect x="' + (d * 9) + '" y="' + (22 - h) + '" width="6" height="' + h + '" rx="1.5" fill="' + pkgColor(p) + '" opacity="' + (d === 6 ? 1 : 0.35 + d * 0.08) + '"/>';
+  }
+  return '<span title="近 7 日调用趋势" style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:10px"><svg width="60" height="22" viewBox="0 0 60 22">' + bars + '</svg></span>';
+}
+
+function statusTag(s) {
+  return s === "已上岗" ? '<span class="tag green dot">已上岗</span>' :
+         s === "试运行" ? '<span class="tag blue dot">试运行</span>' :
+         (s === "待上岗" || s === "已接入") ? '<span class="tag amber dot">待上岗</span>' :
+         '<span class="tag amber dot">待补知识</span>';
+}
+function pkgColor(p) { return p.color || "#4b6b8f"; }
+function pkgDomain(p) { return p.domain || "通用"; }
+function pkgDesc(p) { return p.desc || "外部助手通过接入声明进入企业受控能力网络，按授权资料、流程接口、复核边界和审计要求工作。"; }
+function pkgDeps(p) { return Array.isArray(p.deps) && p.deps.length ? p.deps : [["接入声明", "授权资料、流程接口、复核边界", "待确认"]]; }
+function normalizeTextList(value, fallback) {
+  var arr = Array.isArray(value) ? value : (value ? [value] : []);
+  arr = arr.reduce(function (out, item) {
+    String(item || "").split(/[、,，；;]/).forEach(function (part) {
+      part = part.trim();
+      if (part && out.indexOf(part) < 0) out.push(part);
+    });
+    return out;
+  }, []);
+  return arr.length ? arr : fallback;
+}
+function pkgPerms(p) { return normalizeTextList(p.perms, ["仅访问授权资料", "高风险动作先复核", "所有结果写入审计"]); }
+function pkgReview(p) { return normalizeTextList(p.review, ["越权动作", "高风险结论", "关键业务回写"]); }
+function pkgVers(p) { return Array.isArray(p.vers) && p.vers.length ? p.vers : [[p.ver || "v1.0", "外部助手接入企业能力网络", "当前"]]; }
+function pkgRegistryCards(p) {
+  var value = VALUE_BY_SKILL[p.id] || {};
+  var metric = value.value || p.valueCounters || {};
+  var latest = Array.isArray(value.latest) && value.latest.length ? value.latest[0] : null;
+  var auditText = (metric.auditCount || 0) ? "运行记录见下方产出监控" : "等待运行记录";
+  var source = p.link || p.source || "平台内置能力包";
+  var coord = p.link ? p.link.replace(/^https?:\/\//, "") : (pkgDomain(p) + " / " + p.id);
+  return [
+    ["托管坐标", coord, "按企业能力托管记录解析", ""],
+    ["版本状态", (p.ver || "v1.0") + " · " + (p.status || "待确认"), pkgVers(p)[0][1] || "等待版本记录", ""],
+    ["上岗审核", p.status === "已上岗" ? "已通过上岗确认" : "待确认", pkgReview(p).length + " 类复核边界", p.status === "已上岗" ? "" : "warn"],
+    ["审计覆盖", (metric.auditCount || 0) + " 条留痕", latest ? ((latest.kind || "记录") + " · " + String(latest.detail || "").slice(0, 28)) : auditText, ""]
+  ].map(function (x) {
+    if (x[0] === "托管坐标" && source !== coord) x[2] = source;
+    return x;
+  });
+}
+
+function isExternalSkill(p) {
+  return p && (String(p.id || "").indexOf("external-") === 0 || p.name === "外部助手接入声明");
+}
+
+function activityTime(p) {
+  return new Date(p.lastCheck || p.mountedAt || p.updatedAt || p.createdAt || 0).getTime() || 0;
+}
+
+function pickExternalSkill(current, next) {
+  if (!current) return next;
+  if (requestedSkillId && next.id === requestedSkillId) return next;
+  if (requestedSkillId && current.id === requestedSkillId) return current;
+  if (next.status === "已上岗" && current.status !== "已上岗") return next;
+  if (current.status === "已上岗" && next.status !== "已上岗") return current;
+  return activityTime(next) > activityTime(current) ? next : current;
+}
+
+function normalizeSkillList(skills) {
+  var regular = [];
+  var external = null;
+  skills.forEach(function (p) {
+    if (!isExternalSkill(p)) {
+      regular.push(p);
+      return;
+    }
+    external = pickExternalSkill(external, p);
+  });
+  if (external) regular.push(external);
+  return regular;
+}
+
+function renderTabs() {
+  document.getElementById("wsTabs").innerHTML = ["虚拟工位", "技能"].map(function (d) {
+    return '<button class="' + (d === curView ? "active" : "") + '" onclick="setView(\'' + d + '\')">' + d + "</button>";
+  }).join("");
+  document.getElementById("wsDomainTabs").innerHTML = DOMAINS.map(function (d) {
+    return '<button class="tab' + (d === curTab ? " active" : "") + '" onclick="setTab(\'' + d + '\')">' + d + "</button>";
+  }).join("");
+}
+function setView(d) { curView = d; renderTabs(); renderGrid(); }
+function setTab(d) { curTab = d; renderTabs(); renderGrid(); }
+
+function renderGrid() {
+  var kw = document.getElementById("wsSearch").value.trim();
+  if (curView === "技能") {
+    var skills = ADDABLE.filter(function (a) {
+      return (curTab === "全部" || a.domain === curTab) && (!kw || (a.name + a.desc + a.domain).indexOf(kw) >= 0);
+    });
+    document.getElementById("wsGrid").innerHTML = skills.map(function (a) {
+      return '<div class="sp-card panel">' +
+        '<div class="sp-head"><div class="sp-icon" style="background:' + (a.color || "#111827") + '">' + a.name[0] + '</div>' +
+        '<div><div class="sp-name">' + a.name + '</div><div class="sp-domain">' + a.domain + ' · 技能库</div></div><span class="tag blue">可接入</span></div>' +
+        '<div class="sp-desc">' + a.desc + '</div>' +
+        '<div class="sp-rows">' +
+          '<div class="sp-row"><span class="k">接入方式</span><span class="v">通过企业 Skill 托管与上岗检查接入</span></div>' +
+          '<div class="sp-row"><span class="k">边界</span><span class="v">权限、资料、复核、审计统一校验</span></div>' +
+          '<div class="sp-row"><span class="k">去向</span><span class="v">通过审核后进入虚拟工位</span></div>' +
+        '</div>' +
+        '<div class="sp-foot"><span>技能库候选</span><button class="btn sm primary" onclick="addSkill(\'' + a.id + '\', this)">接入</button></div>' +
+      '</div>';
+    }).join("") || '<div class="panel" style="padding:32px;text-align:center;grid-column:1/-1" class="muted">没有匹配的技能</div>';
+    return;
+  }
+  document.getElementById("wsGrid").innerHTML = PKGS.filter(function (p) {
+    return (curTab === "全部" || pkgDomain(p) === curTab) && (!kw || (p.name + pkgDesc(p)).indexOf(kw) >= 0);
+  }).map(function (p) {
+    var s = scenarioForDomain(pkgDomain(p));
+    var value = VALUE_BY_SKILL[p.id] || {};
+    var metric = value.value || {};
+    return '<div class="sp-card panel' + (p.id === currentPkgId ? " selected" : "") + '" onclick="openPkg(\'' + p.id + '\')">' +
+      '<div class="sp-head"><div class="sp-icon" style="background:' + pkgColor(p) + '">' + p.name[0] + "</div>" +
+      '<div><div class="sp-name">' + p.name + '</div><div class="sp-domain">' + pkgDomain(p) + " · " + p.ver + "</div></div>" + statusTag(p.status) + "</div>" +
+      '<div class="sp-desc">' + pkgDesc(p) + "</div>" +
+      '<div class="sp-rows">' +
+      '<div class="sp-row"><span class="k">关联团队</span><span class="v">' + (s ? s.teams[0] : "通用能力团队") + "</span></div>" +
+        '<div class="sp-row"><span class="k">流程接口</span><span class="v">' + (s ? s.workflows[0] : "按需接入") + "</span></div>" +
+        '<div class="sp-row"><span class="k">依赖知识</span><span class="v">' + pkgDeps(p).map(function (d) { return d[0]; }).join("、") + "</span></div>" +
+        '<div class="sp-row"><span class="k">权限范围</span><span class="v">' + pkgPerms(p)[0] + (pkgPerms(p).length > 1 ? " 等 " + pkgPerms(p).length + " 项" : "") + "</span></div>" +
+        '<div class="sp-row"><span class="k">复核边界</span><span class="v">' + pkgReview(p)[0] + "</span></div>" +
+      "</div>" +
+      '<div class="value-mini">' +
+        '<span><b>' + (value.health || "待监控") + '</b></span>' +
+        '<span>产出 <b>' + (metric.outputs || 0) + '</b></span>' +
+        '<span>最近 <b>' + (typeof value.minutesSinceLastActivity === "number" ? value.minutesSinceLastActivity + "分" : "--") + '</b></span>' +
+      '</div>' +
+      '<div class="sp-foot"><span>上岗工位 ' + p.seats + ' 个</span>' + spark(p) + '<button class="btn sm" onclick="event.stopPropagation();openPkg(\'' + p.id + '\')">打开详情</button></div>' +
+      "</div>";
+  }).join("") || '<div class="panel" style="padding:32px;text-align:center;grid-column:1/-1" class="muted">没有匹配的技能包</div>';
+}
+
+function openPkg(id) {
+  var p = PKGS.find(function (x) { return x.id === id; });
+  if (!p) return;
+  currentPkgId = id;
+  renderGrid();
+  var s = scenarioForDomain(pkgDomain(p));
+  document.getElementById("spHead").innerHTML =
+    '<div class="sp-icon" style="background:' + pkgColor(p) + '">' + p.name[0] + "</div>" +
+    '<div><div class="drawer-title">' + p.name + " " + p.ver + '</div><div class="panel-desc">' + pkgDomain(p) + " · 上岗工位 " + p.seats + " 个</div></div>" +
+    statusTag(p.status) + '<button class="x-btn" onclick="closeAll()">×</button>';
+  document.getElementById("spBody").innerHTML =
+    '<p style="font-size:13px;color:var(--ink-2)">' + pkgDesc(p) + "</p>" +
+    (s ? '<div class="sec-label">上岗接入关系</div>' +
+      '<div class="link-matrix">' +
+        linkTile("个人助手", s.assistants.join("、")) +
+        linkTile("多智能体团队", s.teams.join("、")) +
+        linkTile("流程接口", s.workflows.join("、")) +
+        linkTile("系统接口", s.tools.join("、")) +
+        linkTile("知识依赖", s.knowledge.join("、")) +
+        linkTile("复核边界", s.review.join("、"), "warn") +
+      '</div>' : "") +
+    '<div class="sec-label">企业能力托管</div>' +
+    '<div class="registry-grid">' + pkgRegistryCards(p).map(function (c) {
+      return '<div class="registry-card ' + (c[3] || "") + '"><b>' + c[0] + '</b><span title="' + c[1] + '">' + c[1] + '</span><span title="' + c[2] + '">' + c[2] + '</span></div>';
+    }).join("") + '</div>' +
+    '<div class="sec-label">依赖知识 · ' + pkgDeps(p).length + "</div>" +
+    pkgDeps(p).map(function (d) {
+      var ok = d[2] === "已就绪";
+      return '<div class="dep-item"><div class="di">知</div><div><b style="font-size:13px">' + d[0] + '</b> <span class="muted" style="font-size:12px">' + d[1] + "</span></div>" +
+        '<span class="tag ' + (ok ? "green" : "amber") + '">' + d[2] + "</span></div>";
+    }).join("") +
+    '<div class="sec-label">权限边界</div><ul style="list-style:none">' +
+    pkgPerms(p).map(function (x) { return '<li style="font-size:12.8px;color:var(--ink-2);padding:4px 0 4px 16px;position:relative"><span style="position:absolute;left:0;color:var(--brand)">›</span>' + x + "</li>"; }).join("") + "</ul>" +
+    '<div class="sec-label">复核边界</div><ul style="list-style:none">' +
+    pkgReview(p).map(function (x) { return '<li style="font-size:12.8px;color:var(--ink-2);padding:4px 0 4px 16px;position:relative"><span style="position:absolute;left:0;color:var(--amber)">›</span>' + x + "</li>"; }).join("") + "</ul>" +
+    '<div class="sec-label">上岗产出监控</div><div id="valueMonitor"><div class="panel-desc">正在读取运行、产出、复核和审计留痕。</div></div>' +
+    '<div class="sec-label">运行台接入状态</div><div id="runtimeStatusMonitor"><div class="panel-desc">正在读取运行台会话、工作区能力和工具状态。</div></div>' +
+    '<div class="sec-label">版本记录</div>' +
+    pkgVers(p).map(function (v) { return '<div class="ver-item"><span class="vv">' + v[0] + '</span><span class="vd">' + v[1] + '</span><span class="vt">' + v[2] + "</span></div>"; }).join("");
+  document.getElementById("spFoot").innerHTML =
+    '<button class="btn" onclick="TL.toast(\'版本回退需管理员权限\')">回退版本</button>' +
+    ((p.status === "待上岗" || p.status === "已接入" || p.canDeployToWorkstation) ?
+      '<button class="btn primary" onclick="deploySkill()">确认上岗</button>' :
+      '<button class="btn primary" onclick="TL.toast(\'已发起试运行，结果将进入人工复核队列\')">发起试运行</button>');
+  document.getElementById("spDrawer").classList.add("show");
+  document.getElementById("spMask").classList.add("show");
+  refreshPkgValue(id);
+  refreshRuntimeStatus();
+}
+
+function refreshPkgValue(id) {
+  if (!backendLive) return;
+  fetch(TL.proxy + "/api/skills/" + encodeURIComponent(id) + "/value").then(function (r) { return r.json(); }).then(function (d) {
+    var box = document.getElementById("valueMonitor");
+    if (!box || !d.ok) return;
+    var v = d.value || {};
+    var latest = Array.isArray(d.latest) ? d.latest : [];
+    box.innerHTML =
+      '<div class="value-monitor">' +
+        valueKpi("产出状态", d.stage || "待运行") +
+        valueKpi("产出次数", (v.outputs || 0) + " 次") +
+        valueKpi("节省工时", (v.savedMinutes || 0) + " 分钟") +
+        valueKpi("审计留痕", (v.auditCount || 0) + " 条") +
+        valueKpi("最近活跃", (typeof d.minutesSinceLastActivity === "number" ? d.minutesSinceLastActivity + " 分钟前" : "待观察")) +
+      '</div>' +
+      '<div class="panel-desc" style="margin:0 0 8px">' + (d.monitorAdvice || "持续监控运行产出、复核覆盖和审计留痕。") + '</div>' +
+      '<div class="value-events">' + (latest.length ? latest.map(function (e) {
+        return '<div class="value-event"><span>' + String(e.time || "").slice(11, 16) + '</span><b>' + e.kind + '</b><span>' + e.detail + '</span></div>';
+      }).join("") : '<div class="value-event"><span>--</span><b>待运行</b><span>上岗后还没有形成真实运行记录。</span></div>') + '</div>';
+  }).catch(function () {});
+}
+
+function valueKpi(k, v) {
+  return '<div class="value-kpi"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+}
+
+function runtimeCell(k, v) {
+  return '<div class="rs"><div class="rs-k">' + k + '</div><div class="rs-v" title="' + v + '">' + v + '</div></div>';
+}
+
+function refreshRuntimeStatus() {
+  var box = document.getElementById("runtimeStatusMonitor");
+  if (!box || !backendLive) return;
+  fetch(TL.proxy + "/api/agent-runtime/status").then(function (r) { return r.json(); }).then(function (d) {
+    var session = d.session || {};
+    var workspace = d.workspace || {};
+    var team = d.team || {};
+    box.innerHTML = '<div class="runtime-status-grid">' +
+      runtimeCell("运行台", d.ok ? "已连接" : "未连接") +
+      runtimeCell("会话状态", (session.messages || 0) + " 条消息 · " + (session.isRunning ? "运行中" : "空闲")) +
+      runtimeCell("工作区工具", (workspace.healthyMcpCount || 0) + "/" + (workspace.mcpCount || 0) + " 可用") +
+      runtimeCell("会话能力", (workspace.skillCount || 0) + " 个已加载") +
+      runtimeCell("团队事件", team.canShowEventStream ? "已接入" : "待真实会话触发") +
+      runtimeCell("状态依据", team.evidence || "来自运行台状态接口") +
+    '</div>';
+  }).catch(function () {
+    box.innerHTML = '<div class="runtime-status-grid">' + runtimeCell("运行台", "读取失败") + runtimeCell("团队事件", "待重试") + '</div>';
+  });
+}
+
+function deploySkill() {
+  if (!currentPkgId) return;
+  if (!backendLive) { TL.toast("后端未连接，无法确认上岗"); return; }
+  fetch(TL.proxy + "/api/skills/" + currentPkgId + "/deploy", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seats: 1 })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok || !d.skill) {
+      TL.toast("上岗失败：" + (d.error && d.error.message || "未知错误"));
+      return;
+    }
+    var idx = PKGS.findIndex(function (p) { return p.id === d.skill.id; });
+    if (idx >= 0) PKGS[idx] = d.skill;
+    renderGrid();
+    openPkg(d.skill.id);
+    TL.toast("已确认上岗到虚拟工位，并写入审计记录");
+  }).catch(function () {
+    TL.toast("上岗失败：后端服务未连接");
+  });
+}
+
+function openAdd() {
+  document.getElementById("addBody").innerHTML = ADDABLE.map(function (a) {
+    return '<div class="add-item"><div class="sp-icon" style="background:' + (a.color || "#5b7a99") + '">' + a.name[0] + "</div>" +
+      '<div class="m"><div class="an">' + a.name + ' <span class="tag" style="margin-left:4px">' + a.domain + '</span></div><div class="ad">' + a.desc + "</div></div>" +
+      '<button class="btn sm primary" onclick="addSkill(\'' + a.id + '\', this)">添加</button></div>';
+  }).join("") || '<div style="padding:24px;text-align:center" class="muted">没有待上岗的技能包模板</div>';
+  document.getElementById("addModal").classList.add("show");
+  document.getElementById("spMask").classList.add("show");
+}
+
+function addSkill(id, btn) {
+  var tpl = ADDABLE.find(function (a) { return a.id === id; });
+  if (!tpl) return;
+  if (!backendLive) { TL.toast("已加入上岗检查队列：将自动核对知识与权限依赖"); return; }
+  btn.disabled = true; btn.textContent = "上岗中…";
+  fetch(TL.proxy + "/api/skills", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: id })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.ok && d.skill) {
+      PKGS.push(d.skill);
+      ADDABLE = ADDABLE.filter(function (a) { return a.id !== id; });
+      renderGrid(); openAdd();
+      TL.toast("技能包「" + d.skill.name + "」已上岗（试运行，已持久化）");
+    } else {
+      btn.disabled = false; btn.textContent = "添加";
+      TL.toast("添加失败：" + (d.error && d.error.message || "未知错误"));
+    }
+  }).catch(function () {
+    btn.disabled = false; btn.textContent = "添加";
+    TL.toast("后端服务未连接");
+  });
+}
+
+/* 启动时从后端加载真实技能包清单 */
+(function syncFromBackend() {
+  fetch(TL.proxy + "/api/skills").then(function (r) { return r.json(); }).then(function (d) {
+    if (!Array.isArray(d.skills) || !d.skills.length) return;
+    backendLive = true;
+      PKGS = normalizeSkillList(d.skills);
+      if (Array.isArray(d.available)) ADDABLE = d.available;
+      renderGrid();
+      refreshAllValues();
+      refreshWorkstationTasks();
+      if (requestedSkillId && !requestedSkillOpened && PKGS.some(function (p) { return p.id === requestedSkillId; })) {
+        requestedSkillOpened = true;
+        openPkg(requestedSkillId);
+      }
+    }).catch(function () {});
+})();
+
+function refreshAllValues() {
+  if (!backendLive) return;
+  fetch(TL.proxy + "/api/skills/value").then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok || !Array.isArray(d.skills)) return;
+    VALUE_BY_SKILL = {};
+    d.skills.forEach(function (item) { VALUE_BY_SKILL[item.skillId] = item; });
+    renderGrid();
+    if (currentPkgId) refreshPkgValue(currentPkgId);
+  }).catch(function () {});
+}
+
+function refreshWorkstationTasks() {
+  if (!backendLive) return;
+  Promise.all([
+    fetch(TL.proxy + "/api/workstation/tasks").then(function (r) { return r.json(); }),
+    fetch(TL.proxy + "/api/workstation/scheduler").then(function (r) { return r.json(); }).catch(function () { return null; })
+  ]).then(function (items) {
+    var d = items[0] || {};
+    var scheduler = items[1] && items[1].scheduler ? items[1].scheduler : null;
+    var tasks = Array.isArray(d.tasks) ? d.tasks : [];
+    var box = document.getElementById("wsQueue");
+    var list = document.getElementById("wsQueueList");
+    var summary = document.getElementById("wsQueueSummary");
+    if (!box || !list || !summary) return;
+    if (!tasks.length) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "";
+    var nextDue = scheduler && scheduler.nextDueAt ? String(scheduler.nextDueAt).slice(5, 16).replace("T", " ") : "待计算";
+    var dueText = scheduler && scheduler.due ? "已到期" : ("下次 " + nextDue);
+    var guardText = scheduler && scheduler.running ? "运行中" : ("失败 " + ((scheduler && scheduler.failureCount) || 0) + " 次");
+    summary.textContent = "最近 " + tasks.length + " 条，最新来自 " + (tasks[0].source || "虚拟工位") + "；周期守护 " + dueText + " · " + guardText;
+    list.innerHTML = tasks.slice(0, 3).map(function (t) {
+      var decision = t.reviewDecision ? ("复核回写：" + (t.reviewDecision.action || "已处理") + " · " + (t.reviewDecision.auditNo || "已留痕")) : "等待人工复核回写";
+      return '<div class="ws-queue-item">' +
+        '<div class="q-title">' + (t.agent || "未命名数字员工") + ' · ' + (t.status || "已执行") + '</div>' +
+        '<div class="q-meta">' + String(t.time || "").slice(5, 16).replace("T", " ") + ' · ' + (t.source || "自动队列") + '</div>' +
+        '<div class="q-output">' + (t.output || t.goal || "已写入运行、复核和审计记录。") + '</div>' +
+        '<div class="q-meta">' + decision + '</div>' +
+      '</div>';
+    }).join("");
+  }).catch(function () {});
+}
+
+function toggleWorkstationTrace() {
+  var box = document.getElementById("wsQueue");
+  if (!box) return;
+  box.classList.toggle("collapsed");
+  var btns = box.querySelectorAll(".ws-queue-head button");
+  if (btns[0]) btns[0].textContent = box.classList.contains("collapsed") ? "展开" : "收起";
+}
+
+function closeAll() {
+  ["spDrawer", "addModal"].forEach(function (id) { document.getElementById(id).classList.remove("show"); });
+  document.getElementById("spMask").classList.remove("show");
+}
+
+renderTabs();
+renderGrid();
+window.setInterval(refreshWorkstationTasks, 30000);
+</script>
+</body>
+</html>

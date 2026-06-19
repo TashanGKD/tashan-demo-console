@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数字员工 · 他山世界企业工作台</title>
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+.da-layout { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+
+/* 左侧：助手目录 */
+.da-list { display: flex; flex-direction: column; }
+.da-toolbar { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
+.da-item { display: flex; gap: 11px; padding: 13px 16px; border-bottom: 1px solid #eef2f7; cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
+.da-item:hover { background: #f7faff; }
+.da-item.active { background: #f1f6ff; border-left-color: var(--brand); }
+.da-item:last-child { border-bottom: 0; }
+.da-ava { width: 38px; height: 38px; border-radius: 50%; flex: none; color: #fff; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.da-item .m { min-width: 0; flex: 1; }
+.da-item .nm { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.da-item .ds { font-size: 12px; color: var(--ink-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.da-item .now { font-size: 11.3px; color: var(--brand); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+.da-item .now.paused { color: var(--ink-3); }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; animation: pulse 1.6s infinite; }
+.live-dot.amber { background: var(--amber); animation: none; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* 运行画像 + 实时动态 */
+.da-live { display: grid; grid-template-columns: 252px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.da-live .cell { padding: 12px 18px 14px; min-width: 0; }
+.da-live .cell + .cell { border-left: 1px solid var(--line); }
+.feed-item { display: flex; gap: 9px; font-size: 12.4px; padding: 5.5px 0; align-items: baseline; }
+.feed-item .ft { color: var(--ink-3); font-size: 11.5px; flex: none; width: 38px; font-variant-numeric: tabular-nums; }
+.feed-item .tag { flex: none; }
+.feed-item .fx { color: var(--ink-2); min-width: 0; }
+
+/* 右侧：详情 */
+.da-head { display: flex; gap: 14px; align-items: center; padding: 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.da-head .big { width: 52px; height: 52px; border-radius: 14px; font-size: 19px; }
+.da-head .t1 { font-size: 16.5px; font-weight: 650; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; line-height: 1.35; }
+.da-head .t2 { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.da-head .acts { margin-left: auto; display: flex; gap: 9px; }
+.da-metrics { display: flex; border-bottom: 1px solid var(--line); }
+.da-metrics > div { flex: 1; padding: 12px 18px; }
+.da-metrics > div + div { border-left: 1px solid var(--line); }
+.da-metrics b { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.da-metrics span { display: block; font-size: 11.5px; color: var(--ink-3); }
+.da-metrics .wk { flex: 1.4; display: flex; align-items: center; gap: 12px; }
+.da-metrics .wk svg { flex: none; }
+.govern-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fbfdff; }
+.govern-card { border: 1px solid #e2e9f2; border-radius: 8px; background: #fff; padding: 10px 11px; min-width: 0; }
+.govern-card .gc-k { color: var(--ink-3); font-size: 11.5px; }
+.govern-card .gc-v { margin-top: 5px; color: var(--ink); font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.govern-card .gc-d { margin-top: 3px; color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }
+.da-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0; }
+.da-col { padding: 16px 18px; min-width: 0; }
+.da-col + .da-col { border-left: 1px solid var(--line); }
+
+.cap-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #e8edf4; align-items: flex-start; }
+.cap-item:last-child { border-bottom: 0; }
+.cap-item .ci { width: 30px; height: 30px; border-radius: 8px; background: var(--brand-weak); color: var(--brand); display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; font-weight: 700; }
+.cap-item .cn { font-size: 13px; font-weight: 550; }
+.cap-item .cd { font-size: 12px; color: var(--ink-3); }
+.cap-item .tag { margin-left: auto; flex: none; }
+
+.bound-group { margin-bottom: 4px; }
+.bound-group .bg-head { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; margin: 10px 0 6px; }
+.bound-group ul { list-style: none; }
+.bound-group li { font-size: 12.5px; color: var(--ink-2); padding: 3px 0 3px 15px; position: relative; }
+.bound-group li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .4; }
+
+/* 试运行抽屉 */
+.run-out { background: #f7f9fc; border: 1px solid var(--line); border-radius: 9px; padding: 13px 15px; font-size: 13px; min-height: 130px; white-space: pre-wrap; line-height: 1.7; color: var(--ink-2); }
+.run-out.live { color: var(--ink); }
+.chat-line { margin-top: 10px; display: flex; gap: 8px; }
+
+.team-dock { border-top: 1px solid var(--line); background: #fbfcff; }
+.team-dock-head { padding: 12px 14px 8px; display: flex; align-items: center; gap: 8px; }
+.team-dock-title { font-size: 13px; font-weight: 650; }
+.team-dock-sub { padding: 0 14px 8px; color: var(--ink-3); font-size: 11.6px; line-height: 1.45; }
+.team-item { margin: 0 10px 8px; padding: 10px 11px; border: 1px solid #e1e8f2; border-radius: 8px; background: #fff; cursor: pointer; transition: border-color .12s, background .12s; }
+.team-item:hover { border-color: #bfd2ef; background: #f7faff; }
+.team-item.active { border-color: var(--brand); background: #f1f6ff; box-shadow: inset 3px 0 0 var(--brand); }
+.team-item .ti-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.team-item .ti-name { font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-item .ti-meta { margin-top: 4px; color: var(--ink-3); font-size: 11.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.team-members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.team-member { border: 1px solid #e5ebf3; border-radius: 8px; padding: 10px 11px; background: #fbfdff; }
+.team-member b { display: block; font-size: 13px; }
+.team-member span { display: block; color: var(--ink-3); font-size: 12px; margin-top: 3px; }
+.team-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.team-flow > div { padding: 10px; border: 1px solid #e5ebf3; border-radius: 8px; background: #fff; min-height: 70px; }
+.team-flow b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.team-flow span { color: var(--ink-3); font-size: 12px; line-height: 1.45; }
+.team-chip-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.team-runtime-note { margin-top: 10px; border: 1px solid #dce7f5; background: #f8fbff; border-radius: 8px; padding: 10px 11px; color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+.team-runtime-note b { color: var(--ink); }
+.team-runtime-status { margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.team-runtime-status .rs { border: 1px solid #e6edf6; border-radius: 8px; padding: 8px 9px; background: #fff; min-width: 0; }
+.team-runtime-status .rs-k { color: var(--ink-3); font-size: 11px; }
+.team-runtime-status .rs-v { margin-top: 3px; color: var(--ink); font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-chat {
+  margin-top: 10px;
+  border: 1px solid #dfe8f4;
+  border-radius: 10px;
+  background: #f8fbff;
+  padding: 12px;
+}
+.team-chat-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.team-chat-head b { font-size: 13px; }
+.team-chat-head span { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+.team-chat-list { display: grid; gap: 8px; max-height: 280px; overflow: auto; padding-right: 2px; }
+.team-msg { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; }
+.team-msg .who { width: 30px; height: 30px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 720; background: #2563eb; }
+.team-msg.system .who { background: #64748b; }
+.team-msg.review .who { background: #d97706; }
+.team-msg.run .who { background: #15943b; }
+.team-msg.chat .who { background: #6d4fd0; }
+.team-bubble { border: 1px solid #e3ebf6; background: #fff; border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.team-bubble .meta { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 11.2px; margin-bottom: 3px; }
+.team-bubble .meta b { color: var(--ink); font-size: 12px; }
+.team-bubble .txt { color: var(--ink-2); font-size: 12.5px; line-height: 1.55; word-break: break-word; }
+.team-empty { color: var(--ink-3); font-size: 12.5px; padding: 10px; border: 1px dashed #d8e4f2; border-radius: 9px; background: #fff; }
+.profile-pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.profile-pill { border: 1px solid #dce7f5; background: #f8fbff; color: var(--ink-2); border-radius: 999px; padding: 4px 8px; font-size: 11.5px; }
+.profile-pill strong { color: var(--ink); }
+.profile-score { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #0f766e; background: #e9fbf7; border: 1px solid #bdeee4; border-radius: 999px; padding: 4px 8px; }
+.profile-score::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.profile-score.playing { animation: scorePulse .42s ease-in-out infinite alternate; }
+.score-delta { color: #15803d; font-size: 12px; font-weight: 700; margin-left: 6px; }
+@keyframes scorePulse { from { transform: translateY(0); box-shadow: 0 0 0 rgba(21,128,61,0); } to { transform: translateY(-1px); box-shadow: 0 7px 18px rgba(21,128,61,.16); } }
+@media (max-width: 1100px) { .da-layout { grid-template-columns: 1fr; } .da-body { grid-template-columns: 1fr; } .da-col + .da-col { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 1400px) { .team-members { grid-template-columns: 1fr; } .team-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .govern-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .govern-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="avatar">
+<main class="tl-content">
+
+  <div class="da-layout">
+    <!-- 助手目录 -->
+    <section class="panel da-list">
+      <div class="panel-head"><div class="panel-title">个人数字员工</div><span class="tag blue" id="daCount">5</span><div class="spacer"></div><button class="btn sm primary" onclick="TL.toast('新建数字员工需先绑定个人画像与接入边界')">新建</button></div>
+      <div class="da-toolbar">
+        <input class="input" id="daSearch" placeholder="搜索姓名、画像或能力" style="flex:1" oninput="renderList()">
+        <select class="input" id="daDept" style="width:104px" onchange="renderList()">
+          <option value="">全部状态</option><option>高匹配</option><option>待校准</option><option>接入中</option>
+        </select>
+      </div>
+      <div id="daItems"></div>
+      <div class="team-dock">
+        <div class="team-dock-head">
+          <div class="team-dock-title">多智能体团队</div>
+          <span class="tag amber">可展开</span>
+          <div class="spacer"></div>
+          <button class="btn sm" onclick="TL.toast('团队创建将接入智能体运行时的团队编排接口')">新建</button>
+        </div>
+        <div class="team-dock-sub">按队长、成员、协作模式、流程接口与复核边界组织团队。</div>
+        <div id="teamItems"></div>
+      </div>
+    </section>
+
+    <!-- 助手详情 -->
+    <section class="panel" id="daDetail"></section>
+  </div>
+
+</main>
+
+<!-- 试运行抽屉 -->
+<div class="mask" id="runMask" onclick="closeRun()"></div>
+<aside class="drawer" id="runDrawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="runTitle">试运行</div>
+      <div class="panel-desc">调用企业模型服务，输出经人工复核后生效</div>
+    </div>
+    <button class="x-btn" onclick="closeRun()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="field">
+      <label>任务输入</label>
+      <textarea class="input" id="runTask" rows="3"></textarea>
+    </div>
+    <div style="margin:12px 0 8px;display:flex;align-items:center;gap:8px">
+      <button class="btn primary" id="runBtn" onclick="doRun()">运行</button>
+      <span class="muted" style="font-size:12px" id="runState"></span>
+    </div>
+    <div class="sec-label">运行输出</div>
+    <div class="run-out" id="runOut">尚未运行。点击「运行」后，将通过企业模型服务生成结论、依据与复核提醒。</div>
+    <div class="sec-label">追问</div>
+    <div class="chat-line">
+      <input class="input" id="chatInput" placeholder="例如：这个结论的风险点在哪？" style="flex:1" onkeydown="if(event.key==='Enter')doChat()">
+      <button class="btn" onclick="doChat()">发送</button>
+    </div>
+    <div class="run-out" id="chatOut" style="min-height:70px;margin-top:10px">追问会基于上面的运行结果回答。</div>
+  </div>
+</aside>
+
+<script src="assets/ui.js"></script>
+<script src="assets/platform-map.js"></script>
+<script>
+var ASSISTANTS = [
+  {
+    id: "liwenbo", name: "李文博", role: "合同审查画像", dept: "个人画像", status: "运行中", color: "#2563eb",
+    context: "围绕李文博的个人审查画像工作：按其风险判断顺序处理合同条款识别、续签到期提示与风险预警，输出始终标注依据条款，最终意见由本人确认后生效。",
+    metrics: [["12.5", "件/小时"], ["99.2%", "建议采纳率"], ["146", "今日处理"]],
+    caps: [
+      ["条款比对", "对照合同模板库逐条比对，标出偏离条款", "已挂载"],
+      ["续签提醒", "扫描到期合同，自动生成续签清单", "已挂载"],
+      ["风险预警", "识别违约金、付款条件等高风险条款", "已挂载"],
+      ["意见书起草", "按本人措辞习惯起草初步审查意见", "已挂载"]
+    ],
+    data: [["合同库", "本人授权范围", "读"], ["客户主数据", "签约主体相关字段", "读"], ["审批记录", "本人参与的流程", "读"], ["敏感财务数据", "—", "无权限"]],
+    allow: ["生成审查意见草稿", "标注风险条款", "汇总到期清单"],
+    confirm: ["对外发送审查意见", "修改合同模板库", "出具正式法务结论"],
+    deny: ["代签任何文件", "访问授权范围外的合同"],
+    deleg: [["画像主体", "李文博"], ["受托范围", "合同初审 · 到期提醒 · 风险标注"], ["生效期", "2026-01-01 至 2026-12-31"], ["复核要求", "高风险条款一律转人工"]],
+    knowledge: ["合同模板库 v5.1", "风险条款词典"], policies: ["高风险条款转人工复核", "对外输出需本人确认"]
+  },
+  {
+    id: "chenyu", name: "陈雨", role: "票据审核画像", dept: "个人画像", status: "运行中", color: "#15943b",
+    context: "以陈雨的个人审核画像工作：按其凭证优先、金额阈值和预算口径处理发票验真、费用归类与付款前检查，金额超阈值或凭证不完整时自动停下来等待本人确认。",
+    metrics: [["18.3", "件/小时"], ["98.9%", "建议采纳率"], ["212", "今日处理"]],
+    caps: [
+      ["发票验真", "识别票面信息并校验真伪与重复报销", "已挂载"],
+      ["费用归类", "按科目与预算口径自动归类", "已挂载"],
+      ["付款前检查", "三单匹配与付款条件核对", "已挂载"]
+    ],
+    data: [["票据影像库", "本人授权范围", "读"], ["费用科目表", "授权口径", "读"], ["付款台账", "本人负责对象", "读"], ["员工薪酬数据", "—", "无权限"]],
+    allow: ["发票信息提取与验真", "费用科目建议", "生成对账差异说明"],
+    confirm: ["金额超过 5 万元的付款检查结论", "调整费用科目映射"],
+    deny: ["发起付款指令", "修改票据原始影像"],
+    deleg: [["画像主体", "陈雨"], ["受托范围", "票据审核 · 费用归类 · 付款前检查"], ["生效期", "2026-01-01 至 2026-12-31"], ["复核要求", "超阈值金额转人工"]],
+    knowledge: ["发票识别规则 v2.3", "费用科目表"], policies: ["金额超阈值转人工", "凭证不完整退回补充"]
+  },
+  {
+    id: "wangqian", name: "王倩", role: "入职服务画像", dept: "个人画像", status: "交付中", color: "#8b5cf6",
+    context: "以王倩的个人服务画像工作：按其材料完整性、权限边界和节点提醒习惯处理入职材料核验、账号与权限申请、流程提醒，涉及权限开通一律生成申请单而不是直接开通。",
+    metrics: [["6", "人/天"], ["97.4%", "建议采纳率"], ["9", "今日处理"]],
+    caps: [
+      ["材料核验", "核对入职材料完整性与一致性", "已挂载"],
+      ["权限申请", "按权限矩阵生成账号与权限申请单", "已挂载"],
+      ["流程提醒", "向新员工与导师发送节点提醒", "试运行"]
+    ],
+    data: [["入职清单", "本人负责批次", "读写"], ["权限矩阵", "全量", "读"], ["员工档案", "入职材料部分", "读"], ["薪酬合同", "—", "无权限"]],
+    allow: ["材料完整性检查", "生成权限申请单", "发送流程提醒"],
+    confirm: ["越级权限申请", "材料异常的处理结论"],
+    deny: ["直接开通任何系统权限", "修改员工档案"],
+    deleg: [["画像主体", "王倩"], ["受托范围", "入职材料核验 · 权限申请 · 节点提醒"], ["生效期", "2026-03-01 至 2026-12-31"], ["复核要求", "权限越级必须人工审批"]],
+    knowledge: ["入职清单模板", "权限矩阵"], policies: ["权限越级转人工审批"]
+  },
+  {
+    id: "zhaoming", name: "赵明", role: "客户服务画像", dept: "个人画像", status: "运行中", color: "#0ea5c9",
+    context: "以赵明的个人服务画像工作：按其分级、升级和客户表达习惯做工单分类、优先级判定与回复建议，赔付、升级与负面舆情相关工单全部转本人处理。",
+    metrics: [["8.1", "单/小时"], ["97.8%", "建议采纳率"], ["86", "今日处理"]],
+    caps: [
+      ["工单分类", "按产品线与问题类型自动分类", "已挂载"],
+      ["优先级判定", "结合服务等级与客户等级排序", "已挂载"],
+      ["回复建议", "基于流程知识资源草拟回复，供本人确认", "已挂载"]
+    ],
+    data: [["工单系统", "本组队列", "读写"], ["服务知识资源", "全量", "读"], ["客户等级", "服务相关字段", "读"], ["合同与报价", "—", "无权限"]],
+    allow: ["工单分类与排序", "草拟标准问题回复", "汇总当日工单报告"],
+    confirm: ["涉及赔付或退款的回复", "工单升级处理"],
+    deny: ["直接对客户承诺赔付", "关闭未确认工单"],
+    deleg: [["画像主体", "赵明"], ["受托范围", "工单分类 · 优先级 · 回复草拟"], ["生效期", "2026-01-01 至 2026-12-31"], ["复核要求", "赔付与升级类转人工"]],
+    knowledge: ["服务知识资源", "回复模板库"], policies: ["赔付类回复必须人工确认"]
+  },
+  {
+    id: "zhouyang", name: "周扬", role: "供应商对账画像", dept: "个人画像", status: "运行中", color: "#e1940e",
+    context: "以周扬的个人对账画像工作：按其容差判断、差异定位和付款建议习惯做供应商账单匹配、差异定位与付款建议，差异率超过容差或涉及新供应商时停下来等待本人确认。",
+    metrics: [["10.2", "户/小时"], ["98.1%", "建议采纳率"], ["64", "今日处理"]],
+    caps: [
+      ["账单匹配", "采购单、入库单与发票三单匹配", "已挂载"],
+      ["差异定位", "定位差异行项并给出可能原因", "已挂载"],
+      ["付款建议", "按账期与现金计划生成付款建议", "已挂载"]
+    ],
+    data: [["供应商台账", "本人负责供应商", "读写"], ["采购订单", "对账相关字段", "读"], ["入库记录", "对账相关字段", "读"], ["供应商银行账户", "—", "无权限"]],
+    allow: ["三单自动匹配", "差异说明草拟", "账期提醒"],
+    confirm: ["差异率超过 2% 的对账结论", "提前付款建议"],
+    deny: ["确认最终对账结果", "修改供应商主数据"],
+    deleg: [["画像主体", "周扬"], ["受托范围", "对账匹配 · 差异定位 · 付款建议"], ["生效期", "2026-01-01 至 2026-12-31"], ["复核要求", "超容差差异转人工"]],
+    knowledge: ["供应商准入标准 v1.9", "对账规则库"], policies: ["差异超容差转人工确认"]
+  }
+];
+
+var WK = { liwenbo: [98,112,86,64,70,128,146], chenyu: [180,196,150,110,124,205,212], wangqian: [4,6,5,2,3,7,9], zhaoming: [60,72,58,40,44,78,86], zhouyang: [42,50,38,28,30,55,64] };
+/* 运行画像（准确/时效/覆盖/合规/自主）、当前任务、实时动态 */
+var LIVE = {
+  liwenbo: {
+    radar: [96, 82, 78, 98, 70], now: "《服务外包合同》风险预警分析中",
+    feed: [
+      ["14:32", "auto", "完成《采购框架合同》条款比对，标注 2 处偏离条款"],
+      ["14:28", "kb", "引用知识：合同模板库 v5.1 第 3.2 节"],
+      ["14:21", "review", "命中高风险条款（违约金 8%），已转人工复核"],
+      ["14:05", "auto", "生成 7 月到期合同续签清单，共 12 份"]
+    ]
+  },
+  chenyu: {
+    radar: [94, 95, 85, 97, 76], now: "本批 36 张发票验真与三单匹配中",
+    feed: [
+      ["14:33", "auto", "完成 18 张发票验真，全部通过"],
+      ["14:30", "review", "发票金额 85 万元超阈值，已转人工复核"],
+      ["14:24", "kb", "引用知识：发票识别规则 v2.4 金额校验口径"],
+      ["14:10", "auto", "费用归类建议 24 条，已同步本人确认"]
+    ]
+  },
+  wangqian: {
+    radar: [90, 74, 62, 99, 55], now: "下周入职批次材料完整性核验中",
+    feed: [
+      ["14:18", "auto", "完成 3 名新员工材料完整性核验"],
+      ["14:02", "review", "1 项生产库权限申请越级，已转双人复核"],
+      ["13:47", "kb", "引用知识：权限矩阵 v2.1 研发序列基线"],
+      ["13:30", "auto", "生成账号与权限申请单 3 份"]
+    ]
+  },
+  zhaoming: {
+    radar: [88, 92, 80, 95, 68], now: "高优先级工单回复建议草拟中",
+    feed: [
+      ["14:31", "auto", "完成 12 条工单分类与优先级排序"],
+      ["14:26", "review", "客户赔付请求工单已升级人工处理"],
+      ["14:15", "kb", "引用知识：服务等级与升级规则 v4.0"],
+      ["14:01", "auto", "草拟标准回复 8 条，待本人确认"]
+    ]
+  },
+  zhouyang: {
+    radar: [92, 84, 72, 96, 64], now: "华信本月对账差异行项定位中",
+    feed: [
+      ["14:29", "review", "对账差异率 5% 超容差，已转人工确认"],
+      ["14:20", "auto", "完成三单匹配 139 行，匹配率 97.9%"],
+      ["14:08", "kb", "引用知识：对账规则库 v2.4 差异处理流程"],
+      ["13:52", "auto", "生成付款建议 6 条，按账期排序"]
+    ]
+  }
+};
+ASSISTANTS.forEach(function (a) { a.wk = WK[a.id]; a.live = LIVE[a.id]; });
+
+/* 能力画像雷达图 */
+function radarSvg(vals, color) {
+  var labels = ["准确", "时效", "覆盖", "合规", "自主"];
+  var cx = 105, cy = 78, R = 54, N = 5;
+  function pt(i, r) {
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / N;
+    return [(cx + r * Math.cos(ang)).toFixed(1), (cy + r * Math.sin(ang)).toFixed(1)];
+  }
+  function ring(r) {
+    var p = [];
+    for (var i = 0; i < N; i++) p.push(pt(i, r).join(","));
+    return '<polygon points="' + p.join(" ") + '" fill="none" stroke="#e2e9f2" stroke-width="1"/>';
+  }
+  var html = ring(R) + ring(R * 0.66) + ring(R * 0.33);
+  for (var i = 0; i < N; i++) {
+    var o = pt(i, R);
+    html += '<line x1="' + cx + '" y1="' + cy + '" x2="' + o[0] + '" y2="' + o[1] + '" stroke="#e9eef5" stroke-width="1"/>';
+    var l = pt(i, R + 15);
+    html += '<text x="' + l[0] + '" y="' + (parseFloat(l[1]) + 3.5) + '" font-size="10.5" fill="#76839a" text-anchor="middle">' + labels[i] + "</text>";
+  }
+  var vp = [];
+  for (var j = 0; j < N; j++) vp.push(pt(j, R * vals[j] / 100).join(","));
+  html += '<polygon points="' + vp.join(" ") + '" fill="' + color + '" fill-opacity=".16" stroke="' + color + '" stroke-width="1.8"/>';
+  vp.forEach(function (p) {
+    var xy = p.split(",");
+    html += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="2.4" fill="' + color + '"/>';
+  });
+  return '<svg width="210" height="158" viewBox="0 0 210 158">' + html + "</svg>";
+}
+
+function weekBars(arr, color) {
+  var max = Math.max.apply(null, arr), W = 120, H = 40, bw = 12, gap = (W - 7 * bw) / 6;
+  var html = arr.map(function (v, i) {
+    var h = Math.max(3, v / max * (H - 4));
+    return '<rect x="' + (i * (bw + gap)).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="2.5" fill="' + color + '" opacity="' + (i === 6 ? 1 : 0.38 + i * 0.07) + '"/>';
+  }).join("");
+  return '<svg width="120" height="40" viewBox="0 0 120 40">' + html + "</svg>";
+}
+
+var current = ASSISTANTS[0];
+var viewMode = "assistant";
+var currentTeamIndex = 0;
+var PROFILE_STATUS = {
+  liwenbo: ["高匹配", 91, "判断方式稳，风险边界清楚", ["先列风险", "引用条款", "正式意见需确认"]],
+  chenyu: ["高匹配", 88, "信息偏好清晰，金额阈值敏感", ["先查凭证", "预算口径", "超额复核"]],
+  wangqian: ["待校准", 76, "流程提醒稳定，权限边界仍需补证据", ["材料完整性", "权限申请", "越级审批"]],
+  zhaoming: ["高匹配", 84, "表达偏好接近服务现场", ["先分级", "赔付转人工", "情绪识别"]],
+  zhouyang: ["待校准", 79, "对账容差明确，付款建议需更多校准", ["差异定位", "账期判断", "付款建议"]],
+  external: ["接入中", 72, "外部助手已接入，画像需从真实对话继续沉淀", ["授权资料", "工具调用", "复核边界"]]
+};
+
+function getTeams() {
+  var map = window.TL_PLATFORM_MAP;
+  return map && map.agentRuntime && map.agentRuntime.agentTeams || [];
+}
+
+function renderTeamList() {
+  var box = document.getElementById("teamItems");
+  if (!box) return;
+  var teams = getTeams();
+  box.innerHTML = teams.map(function (team, i) {
+    return '<div class="team-item' + (viewMode === "team" && i === currentTeamIndex ? " active" : "") + '" onclick="selectTeam(' + i + ')">' +
+      '<div class="ti-top"><div class="ti-name">' + team.name + '</div><span class="tag amber">' + team.status + '</span></div>' +
+      '<div class="ti-meta">' + team.mode + ' · 队长：' + team.leader + ' · ' + team.members.length + ' 成员</div>' +
+    '</div>';
+  }).join("") || '<div style="padding:14px" class="muted">尚未配置团队目录</div>';
+}
+
+function statusTag(s) {
+  return s === "运行中" ? '<span class="tag green dot">运行中</span>' :
+         s === "交付中" ? '<span class="tag amber dot">交付中</span>' :
+         s === "已暂停" ? '<span class="tag dot" style="color:var(--ink-2)">已暂停</span>' : '<span class="tag">' + s + "</span>";
+}
+
+function feedTag(t) {
+  return t === "auto" ? '<span class="tag green">自动</span>' :
+         t === "kb" ? '<span class="tag cyan">知识</span>' : '<span class="tag amber">复核</span>';
+}
+
+function profileInfo(a) {
+  if (a.dept === "外部接入") return PROFILE_STATUS.external;
+  return PROFILE_STATUS[a.id] || ["待校准", 70, "画像材料不足，等待真实对话继续沉淀", ["表达偏好", "判断方式", "协作边界"]];
+}
+function profileLine(a) {
+  var p = profileInfo(a);
+  return "画像 " + p[1] + "% · " + p[0] + " · " + p[2];
+}
+function personalContext(a) {
+  var p = profileInfo(a);
+  return "围绕 " + a.name + " 的个人能力画像工作：优先遵守其稳定判断顺序、信息偏好、表达边界和协作边界；画像不足的地方保持待确认，不把一次性任务写成长期判断。当前画像要点：" + p[3].join("、") + "。";
+}
+function profilePills(a) {
+  var p = profileInfo(a);
+  return '<div class="profile-pill-row">' +
+    '<span class="profile-score" id="profileScorePill">能力匹配 ' + p[1] + '%</span>' +
+    '<span class="score-delta" id="profileScoreDelta"></span>' +
+    p[3].map(function (x) { return '<span class="profile-pill"><strong>' + x + '</strong></span>'; }).join("") +
+    '</div>';
+}
+
+function normalizeTextList(value, fallback) {
+  var arr = Array.isArray(value) ? value : (value ? [value] : []);
+  arr = arr.reduce(function (out, item) {
+    String(item || "").split(/[、,，；;]/).forEach(function (part) {
+      part = part.trim();
+      if (part && out.indexOf(part) < 0) out.push(part);
+    });
+    return out;
+  }, []);
+  return arr.length ? arr : fallback;
+}
+
+function cleanOpsCopy(text) {
+  return String(text == null ? "" : text)
+    .replace(/价值闭环/g, "产出与留痕")
+    .replace(/价值状态/g, "产出状态")
+    .replace(/价值评分/g, "能力成长")
+    .replace(/价值留痕/g, "产出记录")
+    .replace(/产生价值/g, "形成产出")
+    .replace(/工位价值/g, "工位产出")
+    .replace(/价值监控/g, "产出监控");
+}
+
+var backendLive = false;
+function mergeExternalAssistant(status) {
+  if (!status || !status.mounted || !status.skill) return;
+  var skill = status.skill || {};
+  var existing = ASSISTANTS.find(function (a) { return a.id === skill.id; });
+  var abilities = (skill.abilities || []).slice(0, 4);
+  var perms = normalizeTextList(skill.perms, ["仅访问授权资料", "仅调用已开放工具", "高风险动作先复核"]);
+  var review = normalizeTextList(skill.review, ["对外正式输出", "高风险动作", "关键业务回写"]);
+  var value = status.valueMonitor || {};
+  var item = {
+    id: skill.id,
+    name: "外部",
+    role: skill.name || "协作助手",
+    dept: "外部接入",
+    status: status.status || skill.status || "已接入",
+    color: "#4f46e5",
+    context: "由外部协作助手通过接入声明进入企业受控能力网络；平台负责托管权限、工具、流程接口、复核边界和审计留痕，并将其上岗到虚拟工位形成可追踪产出。",
+    metrics: [[String(status.outputs || (value.value && value.value.outputs) || 0), "累计产出"], [String(status.auditCount || (value.value && value.value.auditCount) || 0), "审计留痕"], [String(status.reviewCount || (value.value && value.value.reviewCount) || 0), "复核覆盖"]],
+    caps: abilities.map(function (x) { return [x, "由接入声明授权，可在企业边界内调用", "已挂载"]; }),
+    data: (skill.resources || ["授权资料", "流程接口", "审计记录"]).slice(0, 4).map(function (x) { return [x, "按接入声明授权", "读"]; }),
+    allow: perms,
+    confirm: review,
+    deny: ["绕过复核直接回写业务系统", "访问声明外资料", "对外发布未经确认的结论"],
+    deleg: [["接入对象", skill.name || "外部协作助手"], ["受托范围", "授权资料读取 · 工具调用 · 流程接口 · 审计写回"], ["上岗状态", status.onWorkstation ? "已进入虚拟工位" : "待上岗"], ["复核要求", review.join("、")]],
+    governance: [
+      ["接入形态", "外部 Skill 接入", "由接入声明进入企业受控能力网络"],
+      ["权限角色", "外部协作助手", perms.slice(0, 2).join("、")],
+      ["审批策略", review.length + " 类动作需确认", review.slice(0, 2).join("、")],
+      ["产出状态", status.stage || (status.onWorkstation ? "已上岗" : "待上岗"), "产出、复核和审计由后端实时回填"]
+    ],
+    knowledge: skill.resources || ["接入声明", "授权资料"],
+    policies: review,
+    wk: [status.outputs || 12, status.outputs || 18, status.outputs || 24, status.outputs || 30, status.outputs || 36, status.outputs || 44, status.outputs || 52],
+    live: {
+      radar: [88, 86, 76, 96, 72],
+      now: "接入声明与虚拟工位产出监控",
+      feed: (status.latest || status.events || []).slice(0, 4).map(function (e) {
+        return [String(e.time || "").slice(11, 16) || "--:--", e.kind === "chat" || e.kind === "run" ? "auto" : "kb", cleanOpsCopy((e.kind || "记录") + " · " + (e.detail || "已留痕"))];
+      })
+    }
+  };
+  if (!item.caps.length) item.caps = [["读取授权资料", "按声明边界读取资料", "已挂载"], ["调用可用工具", "仅调用已开放工具", "已挂载"], ["提交可信复核", "高风险动作进入复核", "已挂载"]];
+  if (!item.live.feed.length) item.live.feed = [["刚刚", "auto", "外部助手已接入并等待试运行"]];
+  if (existing) Object.assign(existing, item);
+  else ASSISTANTS.unshift(item);
+}
+function applyPause(next) {
+  current.status = next;
+  renderList(); renderDetail();
+  TL.toast(next === "已暂停" ?
+    "已暂停「" + current.name + "的数字员工」，在办任务回退人工队列" + (backendLive ? "（已持久化）" : "") :
+    "「" + current.name + "的数字员工」已恢复运行" + (backendLive ? "（已持久化）" : ""));
+}
+function togglePause() {
+  var next = current.status === "已暂停" ? "运行中" : "已暂停";
+  if (!backendLive) { applyPause(next); return; }
+  fetch(TL.proxy + "/api/agents/" + current.id + "/status", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: next })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.ok) applyPause(d.agent.status); else TL.toast("操作失败：" + (d.error && d.error.message || "未知错误"));
+  }).catch(function () { applyPause(next); });
+}
+
+function playScoreAnimation() {
+  if (!current) return;
+  var info = profileInfo(current);
+  var start = Number(info[1] || 70);
+  var target = Math.min(99, start + (current.dept === "外部接入" ? 4 : 3));
+  var scoreEl = document.getElementById("profileScorePill");
+  var deltaEl = document.getElementById("profileScoreDelta");
+  var value = start;
+  if (scoreEl) scoreEl.classList.add("playing");
+  if (deltaEl) deltaEl.textContent = "";
+  var timer = setInterval(function () {
+    value += 1;
+    if (scoreEl) scoreEl.textContent = "能力匹配 " + value + "%";
+    if (deltaEl) deltaEl.textContent = "+" + (value - start);
+    if (Array.isArray(current.live && current.live.radar)) {
+      current.live.radar = current.live.radar.map(function (x, idx) {
+        return Math.min(99, x + (idx % 2 === 0 ? 1 : 0));
+      });
+    }
+    if (value >= target) {
+      clearInterval(timer);
+      info[1] = target;
+      if (current.live && Array.isArray(current.live.feed)) {
+        current.live.feed.unshift(["刚刚", "auto", "完成一次能力评估播放，匹配分从 " + start + "% 更新到 " + target + "%"]);
+        current.live.feed = current.live.feed.slice(0, 5);
+      }
+      if (scoreEl) scoreEl.classList.remove("playing");
+      setTimeout(function () { if (deltaEl) deltaEl.textContent = ""; renderList(); renderDetail(); }, 420);
+    }
+  }, 220);
+}
+
+/* 启动时从后端同步真实状态（状态、挂载能力以后端为准） */
+(function syncFromBackend() {
+  var link = "codex.local/skills/platform-admin-demo/skill.md";
+  fetch(TL.proxy + "/api/skill-links/status?link=" + encodeURIComponent(link)).then(function (r) { return r.json(); }).then(function (status) {
+    mergeExternalAssistant(status);
+    if (ASSISTANTS[0] && ASSISTANTS[0].dept === "外部接入") current = ASSISTANTS[0];
+    renderList(); renderTeamList(); renderDetail();
+  }).catch(function () {});
+  fetch(TL.proxy + "/api/agents").then(function (r) { return r.json(); }).then(function (d) {
+    if (!Array.isArray(d.agents)) return;
+    backendLive = true;
+    d.agents.forEach(function (remote) {
+      var local = ASSISTANTS.find(function (a) { return a.id === remote.id; });
+      if (!local) return;
+      if (remote.status) local.status = remote.status;
+      if (Array.isArray(remote.caps) && remote.caps.length) local.caps = remote.caps;
+    });
+    renderList(); renderDetail();
+  }).catch(function () {});
+})();
+
+function renderList() {
+  var kw = document.getElementById("daSearch").value.trim();
+  var state = document.getElementById("daDept").value;
+  var box = document.getElementById("daItems");
+  var count = document.getElementById("daCount");
+  if (count) count.textContent = ASSISTANTS.length;
+  box.innerHTML = ASSISTANTS.filter(function (a) {
+    var p = profileInfo(a);
+    return (!state || p[0] === state) && (!kw || (a.name + a.role + a.dept + p[2] + p[3].join("")).indexOf(kw) >= 0);
+  }).map(function (a) {
+    var paused = a.status === "已暂停";
+    var p = profileInfo(a);
+    var nowLine = paused ?
+      '<div class="now paused"><span class="live-dot amber"></span>已暂停 · 任务回退人工处理</div>' :
+      '<div class="now"><span class="live-dot"></span>正在处理：' + a.live.now + "</div>";
+    return '<div class="da-item' + (viewMode === "assistant" && a.id === current.id ? " active" : "") + '" onclick="selectA(\'' + a.id + '\')">' +
+      '<div class="da-ava" style="background:' + a.color + '">' + a.name[0] + "</div>" +
+      '<div class="m"><div class="nm">' + a.name + "</div>" +
+      '<div class="ds">能力匹配 ' + p[1] + "% · " + p[0] + "</div>" + nowLine + "</div>" +
+      statusTag(a.status) + "</div>";
+  }).join("") || '<div style="padding:24px;text-align:center" class="muted">没有匹配的助手</div>';
+}
+
+function selectA(id) {
+  viewMode = "assistant";
+  current = ASSISTANTS.find(function (a) { return a.id === id; });
+  renderList(); renderTeamList(); renderDetail();
+}
+
+function selectTeam(index) {
+  viewMode = "team";
+  currentTeamIndex = index;
+  renderList(); renderTeamList(); renderDetail();
+}
+
+function renderDetail() {
+  if (viewMode === "team") { renderTeamDetail(); return; }
+  var a = current;
+  var externalAction = a.dept === "外部接入"
+    ? '<button class="btn primary" onclick="location.href=\'workstations.html?skill=' + encodeURIComponent(a.id) + '\'">查看工位产出</button>'
+    : '<button class="btn primary" onclick="openRun()">试运行</button>';
+  document.getElementById("daDetail").innerHTML =
+    '<div class="da-head">' +
+      '<div class="da-ava big" style="background:' + a.color + '">' + a.name[0] + "</div>" +
+      '<div><div class="t1">' + a.name + statusTag(a.status) + "</div>" +
+      '<div class="t2">' + profileLine(a) + " · 输出经本人确认后生效</div>" + profilePills(a) + "</div>" +
+      '<div class="acts"><button class="btn" onclick="togglePause()">' + (a.status === "已暂停" ? "恢复运行" : "暂停") + "</button>" +
+      '<button class="btn" onclick="playScoreAnimation()">运行校准</button>' +
+      '<button class="btn" onclick="TL.toast(\'边界编辑需管理员权限\')">编辑边界</button>' +
+      externalAction + "</div></div>" +
+
+    '<div class="da-metrics">' + a.metrics.map(function (m) {
+      return "<div><b>" + m[0] + "</b><span>" + m[1] + "</span></div>";
+    }).join("") +
+    '<div class="wk">' + weekBars(a.wk, a.color) + "<div><b>" + a.wk[6] + "</b><span>近 7 日处理量趋势</span></div></div></div>" +
+
+    '<div class="govern-grid">' + governanceCards(a).map(function (g) {
+      return '<div class="govern-card"><div class="gc-k">' + g[0] + '</div><div class="gc-v">' + g[1] + '</div><div class="gc-d">' + g[2] + '</div></div>';
+    }).join("") + '</div>' +
+
+    '<div class="da-live"><div class="cell">' +
+      '<div class="sec-label">能力画像</div>' + radarSvg(a.live.radar, a.color) +
+    '</div><div class="cell">' +
+      '<div class="sec-label" style="display:flex;align-items:center;gap:7px">运行动态 <span class="live-dot"></span><span style="font-weight:400;letter-spacing:0;color:var(--ink-3)">' +
+      (a.status === "已暂停" ? "已暂停，最近记录如下" : "正在处理：" + a.live.now) + "</span></div>" +
+      a.live.feed.map(function (f) {
+        return '<div class="feed-item"><span class="ft">' + f[0] + "</span>" + feedTag(f[1]) + '<span class="fx">' + f[2] + "</span></div>";
+      }).join("") +
+    "</div></div>" +
+
+    '<div class="da-body"><div class="da-col">' +
+      '<div class="sec-label">个人能力画像</div>' +
+      '<p style="font-size:13px;color:var(--ink-2)">' + personalContext(a) + "</p>" +
+      '<div class="sec-label">相似度监测</div>' +
+      '<div class="govern-grid" style="padding:0;border:0;background:transparent;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px">' +
+        '<div class="govern-card"><div class="gc-k">判断方式</div><div class="gc-v">' + profileInfo(a)[0] + '</div><div class="gc-d">稳定信号来自真实对话证据</div></div>' +
+        '<div class="govern-card"><div class="gc-k">表达偏好</div><div class="gc-v">' + profileInfo(a)[1] + '%</div><div class="gc-d">偏好不足时保留待确认</div></div>' +
+        '<div class="govern-card"><div class="gc-k">协作边界</div><div class="gc-v">可校准</div><div class="gc-d">用户纠错优先覆盖旧判断</div></div>' +
+      '</div>' +
+      '<div class="sec-label">挂载能力 · ' + a.caps.length + "</div>" +
+      a.caps.map(function (c) {
+        return '<div class="cap-item"><div class="ci">' + c[0][0] + '</div>' +
+          '<div><div class="cn">' + c[0] + '</div><div class="cd">' + c[1] + "</div></div>" +
+          '<span class="tag ' + (c[2] === "已挂载" ? "blue" : "amber") + '">' + c[2] + "</span></div>";
+      }).join("") +
+      '<div class="sec-label">画像证据与校准</div>' +
+      a.deleg.map(function (d) { return '<div class="kv"><span class="k">' + d[0] + '</span><span class="v">' + d[1] + "</span></div>"; }).join("") +
+    "</div><div class=\"da-col\">" +
+      '<div class="sec-label">数据访问边界</div>' +
+      '<table class="table"><thead><tr><th>数据域</th><th>授权范围</th><th style="text-align:right">权限</th></tr></thead><tbody>' +
+      a.data.map(function (d) {
+        var tag = d[2] === "无权限" ? '<span class="tag red">无权限</span>' :
+                  d[2] === "读写" ? '<span class="tag blue">读写</span>' : '<span class="tag green">只读</span>';
+        return '<tr><td class="strong">' + d[0] + '</td><td class="muted">' + d[1] + '</td><td style="text-align:right">' + tag + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      '<div class="sec-label">动作边界</div>' +
+      '<div class="bound-group"><div class="bg-head" style="color:var(--green)">✓ 可直接执行</div><ul>' +
+        a.allow.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" +
+      '<div class="bound-group"><div class="bg-head" style="color:var(--amber)">◐ 需人工确认</div><ul>' +
+        a.confirm.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" +
+      '<div class="bound-group"><div class="bg-head" style="color:var(--red)">✕ 禁止</div><ul>' +
+        a.deny.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" +
+    "</div></div>";
+}
+
+function governanceCards(a) {
+  if (Array.isArray(a.governance) && a.governance.length) return a.governance;
+  return [
+    ["接入形态", "个人数字员工", "按个人画像、授权资料和协作边界纳入统一管理"],
+    ["画像来源", "能力画像", "只记录会影响后续回答的稳定偏好和边界"],
+    ["审批策略", a.confirm.length + " 类动作需确认", (a.confirm[0] || "高风险动作") + "等进入人工复核"],
+    ["产出状态", a.metrics[0][0] + " " + a.metrics[0][1], "处理量、采纳率、复核覆盖持续监控"]
+  ];
+}
+
+function renderTeamDetail() {
+  var team = getTeams()[currentTeamIndex];
+  if (!team) {
+    document.getElementById("daDetail").innerHTML = '<div style="padding:24px" class="muted">未找到团队配置</div>';
+    return;
+  }
+  document.getElementById("daDetail").innerHTML =
+    '<div class="da-head">' +
+      '<div class="da-ava big" style="background:#2563eb">队</div>' +
+      '<div><div class="t1">' + team.name + '<span class="tag amber">' + team.status + '</span></div>' +
+      '<div class="t2">当前为团队目录、成员分工和边界管理；真实团队运行需在智能体运行台产生工具留痕</div></div>' +
+      '<div class="acts"><button class="btn" onclick="TL.toast(\'当前仅展示团队目录与边界；团队创建和成员会话留痕接入后展示实时事件\')">接入状态</button>' +
+      '<button class="btn" onclick="TL.toast(\'团队成员与边界编辑需管理员权限\')">编辑团队</button>' +
+      '<button class="btn primary" onclick="TL.openAgentDemo ? TL.openAgentDemo() : TL.toast(\'请从右上角接入演示打开运行台\')">打开运行台</button></div></div>' +
+
+    '<div class="da-metrics">' +
+      '<div><b>' + team.members.length + '</b><span>团队成员</span></div>' +
+      '<div><b>' + team.skills.length + '</b><span>挂载能力</span></div>' +
+      '<div><b>' + team.workflows.length + '</b><span>流程接口</span></div>' +
+      '<div><b>' + team.review.length + '</b><span>复核边界</span></div>' +
+    '</div>' +
+
+    '<div class="da-body"><div class="da-col">' +
+      '<div class="sec-label">团队任务</div>' +
+      '<p style="font-size:13px;color:var(--ink-2)">' + team.mission + '</p>' +
+      '<div class="sec-label">协作模式</div>' +
+      '<div class="kv"><span class="k">队长</span><span class="v">' + team.leader + '</span></div>' +
+      '<div class="kv"><span class="k">模式</span><span class="v">' + team.mode + '</span></div>' +
+      '<div class="kv"><span class="k">状态</span><span class="v">' + team.status + '</span></div>' +
+      '<div class="sec-label">成员分工</div>' +
+      '<div class="team-members">' + team.members.map(function (m) {
+        return '<div class="team-member"><b>' + m + '</b><span>接收队长分派任务，输出节点结果与依据。</span></div>';
+      }).join("") + '</div>' +
+    '</div><div class="da-col">' +
+      '<div class="sec-label">流程与边界</div>' +
+      '<div class="team-flow">' +
+        '<div><b>流程接口</b><span>' + team.workflows.join("、") + '</span></div>' +
+        '<div><b>流程知识资源</b><span>' + team.knowledge.join("、") + '</span></div>' +
+        '<div><b>复核边界</b><span>' + team.review.join("、") + '</span></div>' +
+        '<div><b>交付形态</b><span>形成可追溯任务结论、证据链与人工确认项。</span></div>' +
+      '</div>' +
+      '<div class="sec-label">挂载能力</div>' +
+      '<div class="team-chip-line">' + team.skills.map(function (x) { return '<span class="tag blue">' + x + '</span>'; }).join("") + '</div>' +
+      '<div class="sec-label">接入状态</div>' +
+      '<div class="cap-item"><div class="ci">1</div><div><div class="cn">团队目录</div><div class="cd">已按队长、成员、任务模式和边界组织，可点击展开。</div></div><span class="tag green">已配置</span></div>' +
+      '<div class="cap-item"><div class="ci">2</div><div><div class="cn">团队运行</div><div class="cd">运行台已具备团队创建、成员会话和团队消息工具；本页尚未读取团队事件流，不模拟试运行。</div></div><span class="tag amber">待接入</span></div>' +
+      '<div class="cap-item"><div class="ci">3</div><div><div class="cn">流程接口</div><div class="cd">团队绑定流程已映射到企业流程目录；实际调用需由运行台或后端任务接口写入审计。</div></div><span class="tag blue">已映射</span></div>' +
+      '<div class="cap-item"><div class="ci">4</div><div><div class="cn">复核回写</div><div class="cd">高风险节点应进入人工复核队列，确认后再继续或终止任务。</div></div><span class="tag amber">待联调</span></div>' +
+      '<div class="team-runtime-note"><b>真实运行口径：</b>团队只有在智能体运行台通过团队创建、成员会话、团队消息和工具调用形成记录后，才会计入运行记录、复核和产出监控；当前页面不生成替代结论。</div>' +
+      '<div class="team-runtime-status" id="teamRuntimeStatus"><div class="rs"><div class="rs-k">运行台状态</div><div class="rs-v">读取中</div></div><div class="rs"><div class="rs-k">团队事件流</div><div class="rs-v">读取中</div></div></div>' +
+      '<div class="team-chat" id="teamRuntimeChat"><div class="team-chat-head"><b>团队运行记录</b><span>读取中</span></div><div class="team-empty">正在读取平台运行、追问和复核留痕。</div></div>' +
+    '</div></div>';
+  refreshTeamRuntimeStatus();
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function runtimeCell(k, v) {
+  return '<div class="rs"><div class="rs-k">' + k + '</div><div class="rs-v" title="' + v + '">' + v + '</div></div>';
+}
+
+function teamMessage(kind, label, detail, time) {
+  var cls = kind === "chat" ? "chat" : (kind === "review" ? "review" : (kind === "run" ? "run" : "system"));
+  var who = kind === "chat" ? "问" : (kind === "review" ? "审" : (kind === "run" ? "行" : "系"));
+  return '<div class="team-msg ' + cls + '">' +
+    '<div class="who">' + who + '</div>' +
+    '<div class="team-bubble"><div class="meta"><b>' + esc(cleanOpsCopy(label)) + '</b><span>' + esc(time || "平台记录") + '</span></div><div class="txt">' + esc(cleanOpsCopy(detail || "已写入平台运行记录")) + '</div></div>' +
+  '</div>';
+}
+
+function renderTeamRuntimeChat(agentState, runtimeState) {
+  var chat = document.getElementById("teamRuntimeChat");
+  if (!chat) return;
+  var runs = Array.isArray(agentState.runs) ? agentState.runs : [];
+  var team = (runtimeState && runtimeState.team) || {};
+  var list = [];
+  if (!team.canShowEventStream) {
+    list.push(teamMessage("system", "团队事件流未直接接入", "以下内容来自平台真实运行记录；不会把目录配置伪装成成员群聊。", ""));
+  }
+  runs.slice(0, 8).forEach(function (r) {
+    var kind = r.kind || r.type || "run";
+    var label = kind === "chat" ? "连续追问" : (kind === "review" ? "复核提交" : (kind === "mount" ? "Skill 上岗" : "任务运行"));
+    var time = r.time || r.createdAt || r.updatedAt || "";
+    list.push(teamMessage(kind, label, cleanOpsCopy(r.detail || r.title || r.message || r.output || "已写入平台记录"), time));
+  });
+  chat.innerHTML =
+    '<div class="team-chat-head"><b>团队运行记录</b><span>' + (runs.length ? runs.length + " 条真实记录" : "暂无真实记录") + '</span></div>' +
+    '<div class="team-chat-list">' + (list.length ? list.join("") : '<div class="team-empty">当前没有运行、追问或复核记录。请先从接入演示触发真实任务。</div>') + '</div>';
+}
+
+function refreshTeamRuntimeStatus() {
+  var box = document.getElementById("teamRuntimeStatus");
+  if (!box || !window.TL || !TL.proxy) return;
+  Promise.all([
+    fetch(TL.proxy + "/api/agent-runtime/status").then(function (r) { return r.json(); }),
+    fetch(TL.proxy + "/api/agents").then(function (r) { return r.json(); })
+  ]).then(function (items) {
+    var d = items[0] || {};
+    var agentState = items[1] || {};
+    var session = d.session || {};
+    var workspace = d.workspace || {};
+    var team = d.team || {};
+    var runs = Array.isArray(agentState.runs) ? agentState.runs : [];
+    var latest = runs[0] || {};
+    box.innerHTML =
+      runtimeCell("真实运行台", d.ok ? "已连接" : "未连接") +
+      runtimeCell("当前会话", session.messages + " 条消息 · " + (session.isRunning ? "运行中" : "空闲")) +
+      runtimeCell("工作区工具", (workspace.healthyMcpCount || 0) + "/" + (workspace.mcpCount || 0) + " 可用") +
+      runtimeCell("会话 Skill", (workspace.skillCount || 0) + " 个已加载") +
+      runtimeCell("团队事件流", team.canShowEventStream ? "已接入" : "待真实会话触发") +
+      runtimeCell("平台运行记录", runs.length ? (runs.length + " 条 · " + (latest.kind || "记录")) : "暂无记录") +
+      runtimeCell("最近留痕", cleanOpsCopy(latest.detail || team.evidence || "来自运行台状态接口"));
+    renderTeamRuntimeChat(agentState, d);
+  }).catch(function () {
+    box.innerHTML = runtimeCell("真实运行台", "读取失败") + runtimeCell("团队事件流", "待重试");
+    renderTeamRuntimeChat({ runs: [] }, { team: {} });
+  });
+}
+
+/* ---- 试运行 ---- */
+var lastOutput = "";
+var SAMPLE_TASK = {
+  liwenbo: "审查这份采购合同的续签条款：合同将于 7 月底到期，违约金条款从 3% 调整为 8%，付款周期从 30 天改为 60 天。",
+  chenyu: "这张发票金额 85 万元，超过 5 万元阈值，且供应商合同号缺失，请给出付款前检查结论。",
+  wangqian: "下周一有 3 名新员工入职研发部，材料已收齐，请生成账号与权限申请清单。",
+  zhaoming: "客户反馈系统升级后报表导出失败，已影响月结，客户情绪激动并要求赔偿。",
+  zhouyang: "供应商华信本月对账差异率 5%，主要集中在 3 笔入库单价差异，请给出处理建议。"
+};
+
+function openRun() {
+  document.getElementById("runTitle").textContent = "试运行 · " + current.name + "的数字员工";
+  document.getElementById("runTask").value = SAMPLE_TASK[current.id] || "";
+  document.getElementById("runOut").textContent = "尚未运行。点击「运行」后，将通过企业模型服务生成结论、依据与复核提醒。";
+  document.getElementById("runOut").classList.remove("live");
+  document.getElementById("chatOut").textContent = "追问会基于上面的运行结果回答。";
+  document.getElementById("runDrawer").classList.add("show");
+  document.getElementById("runMask").classList.add("show");
+}
+function closeRun() {
+  document.getElementById("runDrawer").classList.remove("show");
+  document.getElementById("runMask").classList.remove("show");
+}
+
+function doRun() {
+  var task = document.getElementById("runTask").value.trim();
+  if (!task) { TL.toast("请先输入任务"); return; }
+  var out = document.getElementById("runOut");
+  var btn = document.getElementById("runBtn");
+  out.textContent = ""; out.classList.add("live");
+  btn.disabled = true; lastOutput = "";
+  document.getElementById("runState").textContent = "模型生成中…";
+  TL.streamChat("/api/agents/run", {
+    agentId: current.id,
+    task: task,
+    agent: { name: current.name + "的数字员工", profile: current.dept, knowledge: current.knowledge, policies: current.policies }
+  }, function (delta) {
+    lastOutput += delta; out.textContent = lastOutput; out.scrollTop = out.scrollHeight;
+  }, function () {
+    btn.disabled = false;
+    document.getElementById("runState").textContent = lastOutput ? "已完成，结论需人工复核后生效" : "";
+  }, function (err) {
+    btn.disabled = false;
+    document.getElementById("runState").textContent = "";
+    out.textContent = "模型服务未连接：请先在本机启动模型服务（端口 8787）后重试。\n" + err.message;
+  });
+}
+
+function doChat() {
+  var q = document.getElementById("chatInput").value.trim();
+  if (!q) return;
+  var out = document.getElementById("chatOut");
+  out.textContent = ""; var acc = "";
+  document.getElementById("chatInput").value = "";
+  TL.streamChat("/api/agents/chat", {
+    agentId: current.id,
+    message: q,
+    task: document.getElementById("runTask").value,
+    outputText: lastOutput || "尚未试跑",
+    agent: { name: current.name + "的数字员工", profile: current.dept, knowledge: current.knowledge, policies: current.policies }
+  }, function (delta) { acc += delta; out.textContent = acc; },
+  function () {},
+  function (err) { out.textContent = "模型服务未连接：请先启动本机模型服务（端口 8787）。"; });
+}
+
+renderList();
+renderDetail();
+renderTeamList();
+</script>
+</body>
+</html>
+
